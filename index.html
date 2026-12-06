@@ -216,7 +216,10 @@
   }
 
   // ---------- playback: bloub's default cycle, one state after another ----------
-  const blocks = B.defaultCycle().blocks;
+  // States left out because they hide the eyes for most of their run, and the
+  // eyes should always be there to follow the cursor.
+  const NO_EYES = ["thinking", "alert", "exclaim", "sleep", "burst", "comet"];
+  const blocks = B.defaultCycle().blocks.filter((b) => !NO_EYES.includes(b.state));
   const engine = new B.BotEngine(R, blocks[0].state, null, B.EXPRESSION_BY_ID.get(B.DEFAULT_EXPRESSION) ?? null);
   const stateName = document.getElementById("state-name");
   let clock = 0, last = 0, block = 0, nextAt = blocks[0].duration;
@@ -231,7 +234,7 @@
 
   // ---------- gaze ----------
   // Arrival: the ball spins once on load (bloub's tourLook), then the eyes
-  // follow the pointer on states that show the resting face.
+  // follow the pointer in every state.
   const SCRIPT_MORPH = 1 / 60;
   let touring = !reduceMotion;
   if (touring) engine.setLook(B.tourLook(0), -SCRIPT_MORPH, SCRIPT_MORPH);
@@ -242,7 +245,7 @@
 
   function aim() {
     const box = svg.getBoundingClientRect();
-    if (!pointer || !B.STATE_BY_ID.get(engine.state)?.baseFace || !box.width) {
+    if (!pointer || !box.width) {
       if (aiming) { engine.setLook(null, clock, 0.6); aiming = false; }
       return;
     }
