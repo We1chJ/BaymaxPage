@@ -70,6 +70,11 @@
   .diagram .s { font-size: 11px; fill: var(--muted); }
   .diagram .col { font-family: var(--mono); font-size: 11px; fill: var(--muted); letter-spacing: .08em; }
   .diagram .arrow { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .diagram .dashed { stroke-dasharray: 6 4; }
+  .diagram .hub { stroke-width: 2.5; }
+  .diagram .topic { font-family: var(--mono); font-size: 10.5px; fill: var(--ink); }
+  .diagram.wide { width: min(960px, calc(100vw - 32px)); margin-left: 50%; transform: translateX(-50%); }
+  .diagram.wide svg { min-width: 700px; }
 
   footer {
     border-top: 1.5px solid var(--ink); padding: 28px clamp(16px, 4vw, 48px);
@@ -106,9 +111,8 @@
         <tr><th>Goal</th><th>Status</th></tr>
       </thead>
       <tbody>
-        <tr><td>Create the mechanical enclosure for the assistant</td><td>Not done (on the to-do list as of Dec 6)</td></tr>
+        <tr><td>Create the mechanical enclosure for the assistant; hardware fully 3D printed</td><td>In progress</td></tr>
         <tr><td>Display setup</td><td>Done</td></tr>
-        <tr><td>Hardware fully 3D printed</td><td>Not done</td></tr>
         <tr><td>Fully completed electro-mechanical aspect</td><td>Done</td></tr>
         <tr><td>FSM halfway complete or fully complete</td><td>Done</td></tr>
         <tr><td>Look into fusing data from rPPG to mmWave</td><td>Done</td></tr>
@@ -172,68 +176,140 @@
 
   <h2>Results and Diagrams (Drafts)</h2>
   <h3>System overview</h3>
-  <figure class="diagram">
-    <svg viewBox="0 0 760 450" role="img" aria-label="System diagram: the camera, mmWave sensor, PPG sensor, touchscreen and microphone feed the Raspberry Pi 5 and laptop running ROS 2, where the rPPG pipeline, sensor fusion, FSM and voice pipeline drive the display and speaker.">
+  <figure class="diagram wide">
+    <svg viewBox="0 0 880 460" role="img" aria-label="Node graph of Baymax's ROS 2 nodes and the topics between them.">
       <defs>
-        <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <marker id="ah-graph" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="#0a0a0a"/>
         </marker>
       </defs>
-
-      <text class="col" x="10" y="14">INPUTS</text>
-      <text class="col" x="230" y="14">PROCESSING</text>
-      <text class="col" x="580" y="14">OUTPUTS</text>
-
-      <!-- inputs -->
-      <rect class="box" x="10" y="40" width="170" height="50" rx="8"/>
-      <text class="t" x="22" y="61">Arducam camera</text><text class="s" x="22" y="78">video for rPPG</text>
-      <rect class="box" x="10" y="110" width="170" height="50" rx="8"/>
-      <text class="t" x="22" y="131">mmWave radar</text><text class="s" x="22" y="148">MR60BHA2 · ESP32 bridge</text>
-      <rect class="box" x="10" y="180" width="170" height="50" rx="8"/>
-      <text class="t" x="22" y="201">PPG sensor</text><text class="s" x="22" y="218">SparkFun · validation</text>
-      <rect class="box" x="10" y="250" width="170" height="50" rx="8"/>
-      <text class="t" x="22" y="271">Touchscreen + buttons</text><text class="s" x="22" y="288">mood score, wake, fallback</text>
-      <rect class="box" x="10" y="320" width="170" height="50" rx="8"/>
-      <text class="t" x="22" y="341">Microphone</text><text class="s" x="22" y="358">INMP441</text>
-
-      <!-- processing -->
-      <rect class="group" x="220" y="24" width="320" height="410" rx="12"/>
-      <text class="s" x="236" y="420">Raspberry Pi 5 + laptop · ROS 2</text>
-      <rect class="box" x="245" y="45" width="270" height="44" rx="8"/>
-      <text class="t" x="259" y="64">rPPG pipeline</text><text class="s" x="259" y="80">heart rate from the face</text>
-      <rect class="box" x="245" y="130" width="270" height="44" rx="8"/>
-      <text class="t" x="259" y="149">Sensor fusion</text><text class="s" x="259" y="165">Kalman filter · rPPG + mmWave</text>
-      <rect class="box" x="245" y="215" width="270" height="62" rx="8"/>
-      <text class="t" x="259" y="236">FSM</text><text class="s" x="259" y="253">Sleep · Idle · Active · Ask mood</text><text class="s" x="259" y="268">Talking · Diagnose</text>
-      <rect class="box" x="245" y="320" width="270" height="62" rx="8"/>
-      <text class="t" x="259" y="341">Voice pipeline</text><text class="s" x="259" y="358">Whisper → Llama 3.2 → Omnivoice</text><text class="s" x="259" y="373">transcribe · respond · speak</text>
-
-      <!-- outputs -->
-      <rect class="box" x="580" y="210" width="170" height="56" rx="8"/>
-      <text class="t" x="592" y="233">Display</text><text class="s" x="592" y="250">XPT2046 · face, vitals</text>
-      <rect class="box" x="580" y="320" width="170" height="56" rx="8"/>
-      <text class="t" x="592" y="343">Speaker</text><text class="s" x="592" y="360">MAX98357A · voice lines</text>
-
-      <!-- arrows -->
-      <path class="arrow" marker-end="url(#arrowhead)" d="M180 65 L245 67"/>
-      <path class="arrow" marker-end="url(#arrowhead)" d="M180 135 L245 146"/>
-      <path class="arrow" marker-end="url(#arrowhead)" d="M180 205 L245 160"/>
-      <path class="arrow" marker-end="url(#arrowhead)" d="M380 89 L380 130"/>
-      <path class="arrow" marker-end="url(#arrowhead)" d="M380 174 L380 215"/>
-      <path class="arrow" marker-end="url(#arrowhead)" d="M180 275 L245 252"/>
-      <path class="arrow" marker-end="url(#arrowhead)" d="M180 345 L245 350"/>
-      <path class="arrow" marker-start="url(#arrowhead)" marker-end="url(#arrowhead)" d="M380 277 L380 320"/>
-      <path class="arrow" marker-end="url(#arrowhead)" d="M515 246 L580 238"/>
-      <path class="arrow" marker-end="url(#arrowhead)" d="M515 351 L580 348"/>
+      <rect class="box" x="10" y="40" width="130" height="40" rx="8"/>
+      <text class="t" x="75" y="65" text-anchor="middle">Pi camera</text>
+      <rect class="box" x="10" y="260" width="130" height="40" rx="8"/>
+      <text class="t" x="75" y="285" text-anchor="middle">mmWave radar</text>
+      <rect class="box" x="10" y="330" width="130" height="40" rx="8"/>
+      <text class="t" x="75" y="355" text-anchor="middle">PPG sensor</text>
+      <rect class="box" x="10" y="400" width="130" height="40" rx="8"/>
+      <text class="t" x="75" y="425" text-anchor="middle">ESP32 mic</text>
+      <rect class="box" x="190" y="40" width="140" height="40" rx="8"/>
+      <text class="t" x="260" y="65" text-anchor="middle">camera node</text>
+      <rect class="box" x="220" y="120" width="110" height="40" rx="8"/>
+      <text class="t" x="275" y="145" text-anchor="middle">rppg node</text>
+      <rect class="box" x="220" y="190" width="110" height="40" rx="8"/>
+      <text class="t" x="275" y="215" text-anchor="middle">emotion node</text>
+      <rect class="box" x="190" y="260" width="140" height="40" rx="8"/>
+      <text class="t" x="260" y="285" text-anchor="middle">mmwave node</text>
+      <rect class="box" x="190" y="330" width="140" height="40" rx="8"/>
+      <text class="t" x="260" y="355" text-anchor="middle">ppg node</text>
+      <rect class="box" x="520" y="40" width="110" height="400" rx="8"/>
+      <text class="t" x="575" y="245" text-anchor="middle">FSM node</text>
+      <rect class="box" x="760" y="40" width="110" height="40" rx="8"/>
+      <text class="t" x="815" y="65" text-anchor="middle">face node</text>
+      <rect class="box" x="760" y="150" width="110" height="40" rx="8"/>
+      <text class="t" x="815" y="175" text-anchor="middle">face app</text>
+      <rect class="box" x="760" y="230" width="110" height="40" rx="8"/>
+      <text class="t" x="815" y="255" text-anchor="middle">LCD</text>
+      <rect class="box" x="760" y="400" width="110" height="40" rx="8"/>
+      <text class="t" x="815" y="425" text-anchor="middle">ESP32 speaker</text>
+      <path class="arrow" marker-end="url(#ah-graph)" d="M140 60 L190 60"/>
+      <path class="arrow" marker-end="url(#ah-graph)" d="M140 280 L190 280"/>
+      <path class="arrow" marker-end="url(#ah-graph)" d="M140 350 L190 350"/>
+      <path class="arrow" marker-end="url(#ah-graph)" d="M250 80 L250 120"/>
+      <text class="topic" x="258" y="104">/camera/face</text>
+      <path class="arrow" marker-end="url(#ah-graph)" d="M205 80 L205 210 L220 210"/>
+      <text class="topic" x="199" y="150" text-anchor="end">/camera/face</text>
+      <text class="topic" x="199" y="164" text-anchor="end">/camera/face_detected</text>
+      <path class="arrow dashed" marker-end="url(#ah-graph)" d="M330 140 L520 140"/>
+      <text class="topic" x="340" y="133">/rppg/heart_rate</text>
+      <path class="arrow dashed" marker-end="url(#ah-graph)" d="M330 210 L520 210"/>
+      <text class="topic" x="340" y="203">/emotion/mood</text>
+      <path class="arrow dashed" marker-end="url(#ah-graph)" d="M330 280 L520 280"/>
+      <text class="topic" x="340" y="273">/mmwave/heart_rate</text>
+      <text class="topic" x="340" y="296">/mmwave/presence</text>
+      <path class="arrow" marker-end="url(#ah-graph)" d="M330 350 L520 350"/>
+      <text class="topic" x="340" y="343">ppg/heart_rate</text>
+      <path class="arrow" marker-end="url(#ah-graph)" d="M140 420 L520 420"/>
+      <path class="arrow dashed" marker-end="url(#ah-graph)" d="M630 60 L760 60"/>
+      <text class="topic" x="640" y="53">/face/state</text>
+      <text class="topic" x="640" y="76">/face/expression</text>
+      <path class="arrow" marker-end="url(#ah-graph)" d="M815 80 L815 150"/>
+      <path class="arrow" marker-end="url(#ah-graph)" d="M815 190 L815 230"/>
+      <path class="arrow dashed" marker-end="url(#ah-graph)" d="M630 420 L760 420"/>
     </svg>
-    <figcaption>How Baymax's parts connect (from Milestone 1). <span class="todo">[Placeholder: update if the architecture has changed.]</span></figcaption>
+    <figcaption>Solid arrows exist in the code today; dashed arrows are planned.</figcaption>
   </figure>
 
   <h3>Heart rate validation</h3>
   <p><span class="todo">[Placeholder: figure comparing heart rate from rPPG, mmWave, the PPG sensor and an Apple Watch for the same session]</span></p>
 
   <h3>FSM states</h3>
-  <p><span class="todo">[Placeholder: diagram of the FSM states and transitions]</span></p>
+  <figure class="diagram">
+    <svg viewBox="0 0 850 410" role="img" aria-label="FSM states: Sleep goes to Idle on a button press; Idle goes to Active when a person is detected and back to Sleep after 30 minutes with nobody (planned). Active is the hub: it goes to Ask_Mood, Diagnosis and Talking on voice commands, each returning to Active, and to Done on 'Baymax, terminate'.">
+      <defs>
+        <marker id="ah-fsm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill="#0a0a0a"/>
+        </marker>
+      </defs>
+
+      <!-- states -->
+      <rect class="box" x="10" y="185" width="100" height="46" rx="23"/>
+      <text class="t" x="60" y="213" text-anchor="middle">Sleep</text>
+      <rect class="box" x="220" y="185" width="100" height="46" rx="23"/>
+      <text class="t" x="270" y="213" text-anchor="middle">Idle</text>
+      <rect class="box hub" x="440" y="178" width="140" height="60" rx="30"/>
+      <text class="t" x="510" y="205" text-anchor="middle">Active</text>
+      <text class="s" x="510" y="222" text-anchor="middle">hub · listens</text>
+      <rect class="box" x="445" y="30" width="130" height="46" rx="23"/>
+      <text class="t" x="510" y="58" text-anchor="middle">Ask_Mood</text>
+      <rect class="box" x="445" y="340" width="130" height="46" rx="23"/>
+      <text class="t" x="510" y="368" text-anchor="middle">Diagnosis</text>
+      <rect class="box" x="720" y="185" width="120" height="46" rx="23"/>
+      <text class="t" x="780" y="213" text-anchor="middle">Talking</text>
+      <rect class="box" x="720" y="335" width="120" height="56" rx="12"/>
+      <text class="t" x="780" y="359" text-anchor="middle">Done</text>
+      <text class="s" x="780" y="376" text-anchor="middle">ends the program</text>
+
+      <!-- Sleep <-> Idle -->
+      <path class="arrow" marker-end="url(#ah-fsm)" d="M110 198 L220 198"/>
+      <text class="s" x="165" y="190" text-anchor="middle">button pressed</text>
+      <path class="arrow dashed" marker-end="url(#ah-fsm)" d="M220 220 L110 220"/>
+      <text class="s" x="165" y="237" text-anchor="middle">nobody for 30 min</text>
+      <text class="s" x="165" y="250" text-anchor="middle">(planned)</text>
+
+      <!-- Idle -> Active -->
+      <path class="arrow" marker-end="url(#ah-fsm)" d="M320 208 L440 208"/>
+      <text class="s" x="380" y="200" text-anchor="middle">person detected</text>
+      <text class="s" x="380" y="224" text-anchor="middle">heart rate or mood</text>
+
+      <!-- Active <-> Ask_Mood -->
+      <path class="arrow" marker-end="url(#ah-fsm)" d="M495 178 L495 76"/>
+      <text class="s" x="487" y="118" text-anchor="end">first Active after start-up,</text>
+      <text class="s" x="487" y="132" text-anchor="end">or “Baymax, log my mood”</text>
+      <path class="arrow" marker-end="url(#ah-fsm)" d="M525 76 L525 178"/>
+      <text class="s" x="533" y="118">after asking</text>
+      <text class="s" x="533" y="132">(automatic)</text>
+
+      <!-- Active <-> Diagnosis -->
+      <path class="arrow" marker-end="url(#ah-fsm)" d="M495 238 L495 340"/>
+      <text class="s" x="487" y="282" text-anchor="end">“Baymax, check my vitals”</text>
+      <text class="s" x="487" y="296" text-anchor="end">or “Baymax, diagnose me”</text>
+      <path class="arrow" marker-end="url(#ah-fsm)" d="M525 340 L525 238"/>
+      <text class="s" x="533" y="296">after disclaimer</text>
+      <text class="s" x="533" y="310">and heart rate</text>
+
+      <!-- Active <-> Talking -->
+      <path class="arrow" marker-end="url(#ah-fsm)" d="M580 198 L720 198"/>
+      <text class="s" x="650" y="190" text-anchor="middle">“Baymax, I'd like to talk”</text>
+      <path class="arrow" marker-end="url(#ah-fsm)" d="M720 220 L580 220"/>
+      <text class="s" x="650" y="236" text-anchor="middle">“Baymax, shutdown”</text>
+
+      <!-- Active -> Done -->
+      <path class="arrow" marker-end="url(#ah-fsm)" d="M570 234 L720 352"/>
+      <text class="s" x="665" y="282">“Baymax,</text>
+      <text class="s" x="665" y="296">terminate”</text>
+    </svg>
+    <figcaption>Baymax's FSM. Voice commands start with the wake word “Baymax”. Active is the hub: the robot listens for voice commands there, and every other state returns to it. Dashed means planned.</figcaption>
+  </figure>
 
   <h2>Goals for Final Demo Day</h2>
   <p>Demo day: <span class="todo">[Placeholder: date]</span></p>
