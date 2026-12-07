@@ -60,6 +60,8 @@
   figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
   .photo { text-align: center; }
   .photo img { margin: 0 auto; }
+  .photo-pair { display: flex; gap: 12px; justify-content: center; }
+  .photo-pair img { margin: 0; min-width: 0; max-width: calc(50% - 6px); }
   .table-wrap { overflow-x: auto; margin: 10px 0; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid #e4e4e4; }
@@ -152,6 +154,13 @@
     <figcaption>Baymax face on the 3.5" LCD, with the Pi camera and the mmWave kit.</figcaption>
   </figure>
   <p>The whole setup is connected. The face ROS node works: the face changes based on the topic input in ROS, and the LCD displays it properly.</p>
+  <figure class="photo">
+    <div class="photo-pair">
+      <img src="images/m2/face-topic-pub.jpg" alt="Terminal running ros2 topic pub --once /face/expression std_msgs/String with data surprised">
+      <img src="images/m2/face-surprised.jpg" alt="The Baymax face on the LCD showing the surprised expression with wide round eyes">
+    </div>
+    <figcaption>Publishing "surprised" to the <code>/face/expression</code> topic with <code>ros2 topic pub</code> (left) changes the face on the LCD (right).</figcaption>
+  </figure>
 
   <h2>Results and Diagrams (Drafts)</h2>
   <h3>System overview</h3>
