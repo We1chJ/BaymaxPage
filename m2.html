@@ -116,7 +116,9 @@
         <tr><td>Fully completed electro-mechanical aspect</td><td>Done</td></tr>
         <tr><td>FSM halfway complete or fully complete</td><td>Done</td></tr>
         <tr><td>Look into fusing data from rPPG to mmWave</td><td>Done</td></tr>
-        <tr><td>Have voicelines setup, have LLM logic setup, have microphone, speaker system setup</td><td>Done, except LLM logic (not set up yet)</td></tr>
+        <tr><td>Have voicelines setup</td><td>Done</td></tr>
+        <tr><td>Have LLM logic setup</td><td>Not done</td></tr>
+        <tr><td>Have microphone, speaker system setup</td><td>Done</td></tr>
         <tr><td>Setup voice commands</td><td>Done</td></tr>
         <tr><td>Full ROS integration test run</td><td>Done</td></tr>
       </tbody>
@@ -239,9 +241,6 @@
     <figcaption>Solid arrows exist in the code today; dashed arrows are planned.</figcaption>
   </figure>
 
-  <h3>Heart rate validation</h3>
-  <p><span class="todo">[Placeholder: figure comparing heart rate from rPPG, mmWave, the PPG sensor and an Apple Watch for the same session]</span></p>
-
   <h3>FSM states</h3>
   <figure class="diagram">
     <svg viewBox="0 0 850 410" role="img" aria-label="FSM states: Sleep goes to Idle on a button press; Idle goes to Active when a person is detected and back to Sleep after 30 minutes with nobody (planned). Active is the hub: it goes to Ask_Mood, Diagnosis and Talking on voice commands, each returning to Active, and to Done on 'Baymax, terminate'.">
@@ -312,25 +311,17 @@
   </figure>
 
   <h2>Goals for Final Demo Day</h2>
-  <p>Demo day: <span class="todo">[Placeholder: date]</span></p>
-  <p>What we will demo: <span class="todo">[Placeholder]</span></p>
-  <p>Goals:</p>
-  <ul>
-    <li>FSM fully implemented and tested</li>
-    <li>Data fusion and processing (data from rPPG and mmWave are fused)</li>
-    <li>Mechanical enclosure</li>
-    <li>Electrical wiring</li>
-    <li>Confirmation on the accuracies of the sensor data</li>
-  </ul>
   <div class="table-wrap">
     <table>
       <thead>
-        <tr><th>Checkpoint</th><th>Goal</th><th>Owner</th><th>Done when</th></tr>
+        <tr><th>Goal</th><th>Status</th></tr>
       </thead>
       <tbody>
-        <tr><td><span class="todo">[Date]</span></td><td><span class="todo">[Goal]</span></td><td><span class="todo">[Owner]</span></td><td><span class="todo">[Done when]</span></td></tr>
-        <tr><td><span class="todo">[Date]</span></td><td><span class="todo">[Goal]</span></td><td><span class="todo">[Owner]</span></td><td><span class="todo">[Done when]</span></td></tr>
-        <tr><td><span class="todo">[Date]</span></td><td><span class="todo">[Goal]</span></td><td><span class="todo">[Owner]</span></td><td><span class="todo">[Done when]</span></td></tr>
+        <tr><td>FSM fully implemented and tested</td><td>To do</td></tr>
+        <tr><td>Data fusion and processing (data from rPPG and mmWave are fused)</td><td>To do</td></tr>
+        <tr><td>Mechanical enclosure</td><td>To do</td></tr>
+        <tr><td>Electrical wiring</td><td>To do</td></tr>
+        <tr><td>Confirmation on the accuracies of the sensor data</td><td>To do</td></tr>
       </tbody>
     </table>
   </div>
