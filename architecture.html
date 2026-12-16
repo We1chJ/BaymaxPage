@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baymax · System Architecture</title>
+<meta name="description" content="How Baymax works: hardware, ROS 2 nodes, heart-rate sensing and fusion, the state machine and the voice loop.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='90' fill='%230a0a0a'/%3E%3Crect x='65' y='70' width='22' height='48' rx='11' fill='white'/%3E%3Crect x='113' y='70' width='22' height='48' rx='11' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #0a0a0a;
+    --muted: #6b6b6b;
+    --line: #e4e4e4;
+    --soft: #f5f5f5;
+    --sans: "Space Grotesk", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.6;
+  }
+  a { color: inherit; }
+  ::selection { background: var(--ink); color: var(--bg); }
+  html { scroll-padding-top: 80px; }
+
+  /* ---------- nav (same on every page) ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px clamp(16px, 4vw, 48px);
+    font-family: var(--mono); font-size: 13px;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 500; letter-spacing: .08em; }
+  .brand svg { width: 24px; height: 24px; }
+  .nav ul { display: flex; gap: clamp(14px, 3vw, 32px); list-style: none; }
+  .nav ul a { text-decoration: none; position: relative; }
+  .nav ul a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1.5px;
+    background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
+  }
+  .nav ul a:hover::after, .nav ul a[aria-current="page"]::after { transform: scaleX(1); }
+  @media (max-width: 720px) {
+    .nav { flex-wrap: wrap; gap: 10px 16px; padding-top: 14px; padding-bottom: 14px; }
+    .nav ul { flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 0; }
+  }
+
+  /* ---------- page ---------- */
+  main { max-width: 760px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 32px) 96px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.15; margin-bottom: 12px; }
+  h2 { font-size: 22px; letter-spacing: -.01em; margin: 52px 0 12px; }
+  h3 { font-size: 16px; margin: 26px 0 6px; }
+  p { margin-bottom: 10px; }
+  ul, ol { padding-left: 20px; margin-bottom: 10px; }
+  li { margin-bottom: 6px; }
+  .lede { font-size: 19px; line-height: 1.5; margin-bottom: 14px; }
+  code { font-family: var(--mono); font-size: .86em; background: var(--soft); padding: 1px 4px; border-radius: 3px; }
+  pre { background: var(--ink); color: #f2f2f2; font-family: var(--mono); font-size: 12.5px; line-height: 1.65; padding: 16px 18px; border-radius: 10px; overflow-x: auto; margin: 10px 0 6px; }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  pre .c { color: #9a9a9a; }
+  .src { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+  figure { margin: 10px 0 18px; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .table-wrap { overflow-x: auto; margin: 10px 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { border-bottom: 1.5px solid var(--ink); }
+  td code { font-size: 12px; white-space: nowrap; }
+  .callout { border-left: 3px solid var(--ink); padding: 2px 0 2px 14px; margin: 16px 0; }
+
+  .toc { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--mono); font-size: 13px; }
+  .toc a { text-decoration: none; border-bottom: 1px solid var(--line); }
+  .toc a:hover { border-color: var(--ink); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0 18px; }
+  .card { border: 1.5px solid var(--ink); border-radius: 10px; padding: 12px 14px 14px; }
+  .card.soft { border-color: var(--line); }
+  .card .k { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .card h3 { margin: 2px 0 6px; font-size: 17px; }
+  .card p, .card li { font-size: 14px; line-height: 1.5; }
+  .card ol { padding-left: 18px; margin: 6px 0 8px; }
+  .card li { margin-bottom: 4px; }
+  .card .needs { font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; margin: 8px 0 0; }
+  .card pre { font-size: 11.5px; padding: 12px 14px; }
+
+  /* ---------- diagrams ---------- */
+  .diagram { overflow-x: auto; margin: 10px 0; }
+  .diagram svg { display: block; width: 100%; height: auto; font-family: var(--sans); }
+  .diagram .box { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+  .diagram .box.dark { fill: var(--ink); }
+  .diagram .box.hub { stroke-width: 2.5; }
+  .diagram .box.cloud { fill: #fff; stroke-dasharray: 5 4; }
+  .diagram .t { font-size: 13px; font-weight: 500; fill: var(--ink); }
+  .diagram .t.big { font-size: 15px; }
+  .diagram .t.inv { fill: #fff; }
+  .diagram .s { font-size: 11px; fill: var(--muted); }
+  .diagram .s.inv { fill: #c4c4c4; }
+  .diagram .m { font-family: var(--mono); font-size: 13px; fill: var(--ink); }
+  .diagram .col { font-family: var(--mono); font-size: 11px; fill: var(--muted); letter-spacing: .08em; }
+  .diagram .arrow { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .diagram .dashed { stroke-dasharray: 6 4; }
+  .diagram .topic { font-family: var(--mono); font-size: 10.5px; fill: var(--ink); }
+  .diagram .wire { font-family: var(--mono); font-size: 10.5px; font-weight: 500; fill: var(--ink); }
+  .diagram.wide { width: min(980px, calc(100vw - 32px)); margin-left: 50%; transform: translateX(-50%); }
+  .diagram.wide svg { min-width: 720px; }
+  .diagram.mid svg { min-width: 600px; }
+
+  .next { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 56px; padding-top: 16px; border-top: 1.5px solid var(--ink); font-family: var(--mono); font-size: 13px; }
+  .next a { text-decoration: none; }
+  .next a:hover { text-decoration: underline; }
+
+  footer {
+    border-top: 1.5px solid var(--ink); padding: 28px clamp(16px, 4vw, 48px);
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<!-- one face per FSM state, drawn like the faces on the robot's LCD -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="face-idle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff"><rect x="30" y="56" width="13" height="7" rx="3.5"/><rect x="57" y="56" width="13" height="7" rx="3.5"/></g></symbol>
+    <symbol id="face-active" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff"><rect x="32" y="35" width="11" height="27" rx="5.5"/><rect x="57" y="35" width="11" height="27" rx="5.5"/></g></symbol>
+    <symbol id="face-curious" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff" transform="translate(0 6) rotate(-14 50 50)"><rect x="32" y="36" width="11" height="24" rx="5.5"/><rect x="57" y="36" width="11" height="24" rx="5.5"/></g></symbol>
+    <symbol id="face-happy" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff"><rect x="29" y="44" width="15" height="7" rx="3.5" transform="rotate(12 36.5 47.5)"/><rect x="56" y="44" width="15" height="7" rx="3.5" transform="rotate(-12 63.5 47.5)"/></g></symbol>
+    <symbol id="face-suspicious" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff"><rect x="33" y="37" width="11" height="24" rx="5.5"/><rect x="57" y="47" width="12" height="6" rx="3"/></g></symbol>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0a0a0a"/>
+    </marker>
+  </defs>
+</svg>
+
+<nav class="nav">
+  <a class="brand" href="index.html" aria-label="Baymax home">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#0a0a0a"/><g class="brand-eyes"><rect x="63" y="66" width="24" height="54" rx="12" fill="#fff"/><rect x="113" y="66" width="24" height="54" rx="12" fill="#fff"/></g></svg>
+    Baymax
+  </a>
+  <ul>
+    <li><a href="demo.html">Demo</a></li>
+    <li><a href="architecture.html" aria-current="page">Architecture</a></li>
+    <li><a href="evaluation.html">Evaluation</a></li>
+    <li><a href="m1.html">M1</a></li>
+    <li><a href="m2.html">M2</a></li>
+    <li><a href="https://github.com/We1chJ/Baymax" target="_blank" rel="noopener">GitHub ↗</a></li>
+  </ul>
+</nav>
+
+<main>
+  <p class="eyebrow">How it works</p>
+  <h1>System Architecture</h1>
+  <p class="lede">Baymax is one Raspberry Pi 5 running ROS 2, with three heart-rate sensors, a camera, a microphone, a speaker and a face. This page takes each part in turn: the hardware, the ROS 2 nodes, how heart rate is measured and fused, the state machine, and the voice loop, with the design choices behind them.</p>
+  <ul class="toc">
+    <li><a href="#hardware">Hardware</a></li>
+    <li><a href="#esp32">ESP32 bridge</a></li>
+    <li><a href="#nodes">ROS 2 nodes</a></li>
+    <li><a href="#heart-rate">Heart rate</a></li>
+    <li><a href="#fusion">Sensor fusion</a></li>
+    <li><a href="#fsm">State machine</a></li>
+    <li><a href="#voice">Voice</a></li>
+    <li><a href="#choices">Design choices</a></li>
+    <li><a href="#changes">Changes since the proposal</a></li>
+    <li><a href="#differently">What we'd do differently</a></li>
+  </ul>
+
+  <!-- ===================================================== hardware -->
+  <h2 id="hardware">Hardware: everything plugs into the Pi</h2>
+  <figure class="diagram wide">
+    <svg viewBox="0 0 990 380" role="img" aria-label="Hardware diagram. The Arducam OV5647 camera (CSI) and the Seeed MR60BHA2 radar on a XIAO ESP32-C6 (USB) feed the Raspberry Pi 5, which runs ROS 2 and every model. The Pi reaches the OpenAI API over Wi-Fi, drives the 3.5-inch LCD over SPI, and talks to an ESP32-S3 over USB serial. The ESP32-S3 reads the INMP441 microphone (I2S) and the MAX30101 plus MAX32664 fingertip PPG (I2C), and drives the MAX98357A amplifier and speaker (I2S).">
+      <!-- left: sensors on the Pi -->
+      <rect class="box" x="10" y="70" width="220" height="56" rx="8"/>
+      <text class="t" x="26" y="94">Arducam OV5647</text><text class="s" x="26" y="112">camera for rPPG + mood</text>
+      <rect class="box" x="10" y="220" width="220" height="56" rx="8"/>
+      <text class="t" x="26" y="244">Seeed MR60BHA2</text><text class="s" x="26" y="262">60 GHz radar on a XIAO ESP32-C6</text>
+
+      <!-- centre: the Pi, the cloud, the screen -->
+      <rect class="box dark" x="320" y="150" width="210" height="76" rx="10"/>
+      <text class="t big inv" x="425" y="183" text-anchor="middle">Raspberry Pi 5</text>
+      <text class="s inv" x="425" y="204" text-anchor="middle">ROS 2 · all nodes and models</text>
+      <rect class="box cloud" x="350" y="16" width="150" height="46" rx="8"/>
+      <text class="t" x="425" y="44" text-anchor="middle">OpenAI API</text>
+      <rect class="box" x="350" y="310" width="150" height="56" rx="8"/>
+      <text class="t" x="425" y="334" text-anchor="middle">3.5″ LCD</text><text class="s" x="425" y="352" text-anchor="middle">animated face</text>
+
+      <!-- the ESP32 sub-driver and its parts -->
+      <rect class="box hub" x="600" y="150" width="160" height="76" rx="10"/>
+      <text class="t big" x="680" y="180" text-anchor="middle">ESP32-S3</text>
+      <text class="s" x="680" y="197" text-anchor="middle">N16R8</text>
+      <text class="s" x="680" y="212" text-anchor="middle">audio + PPG bridge</text>
+      <rect class="box" x="810" y="40" width="170" height="52" rx="8"/>
+      <text class="t" x="824" y="62">INMP441</text><text class="s" x="824" y="79">microphone</text>
+      <rect class="box" x="810" y="162" width="170" height="52" rx="8"/>
+      <text class="t" x="824" y="184">MAX30101 + MAX32664</text><text class="s" x="824" y="201">fingertip PPG (SparkFun)</text>
+      <rect class="box" x="810" y="284" width="170" height="52" rx="8"/>
+      <text class="t" x="824" y="306">MAX98357A</text><text class="s" x="824" y="323">amp → 2 W, 8 Ω speaker</text>
+
+      <!-- wires -->
+      <path class="arrow" marker-end="url(#ah)" d="M230 98 C275 98, 280 172, 320 172"/>
+      <text class="wire" x="286" y="128">CSI</text>
+      <path class="arrow" marker-end="url(#ah)" d="M230 248 C275 248, 280 204, 320 204"/>
+      <text class="wire" x="286" y="246">USB</text>
+      <path class="arrow dashed" marker-start="url(#ah)" marker-end="url(#ah)" d="M425 150 L425 62"/>
+      <text class="wire" x="433" y="110">Wi-Fi</text>
+      <path class="arrow" marker-end="url(#ah)" d="M425 226 L425 310"/>
+      <text class="wire" x="433" y="272">SPI</text>
+      <path class="arrow" marker-start="url(#ah)" marker-end="url(#ah)" d="M530 188 L600 188"/>
+      <text class="wire" x="565" y="168" text-anchor="middle">USB</text><text class="wire" x="565" y="180" text-anchor="middle">serial</text>
+      <path class="arrow" marker-end="url(#ah)" d="M810 66 C780 66, 785 160, 760 166"/>
+      <text class="wire" x="776" y="110" text-anchor="end">I²S</text>
+      <path class="arrow" marker-end="url(#ah)" d="M810 188 L760 188"/>
+      <text class="wire" x="785" y="180" text-anchor="middle">I²C</text>
+      <path class="arrow" marker-end="url(#ah)" d="M760 210 C785 216, 780 310, 810 310"/>
+      <text class="wire" x="776" y="270" text-anchor="end">I²S</text>
+    </svg>
+    <figcaption>The Pi runs every node and model. Only the language model is off the robot, reached over Wi-Fi.</figcaption>
+  </figure>
+  <p>The Pi 5 runs Ubuntu 24.04 and ROS 2 Jazzy, and every node on this page, including the vision and speech models. The radar comes with its own small microcontroller (a Seeed XIAO) that prints readings over USB. The microphone, speaker and fingertip sensor all hang off a second microcontroller, an ESP32-S3.</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Part</th><th>Job</th><th>Connects by</th></tr></thead>
+      <tbody>
+        <tr><td>Raspberry Pi 5</td><td>Runs ROS 2 and every node</td><td>—</td></tr>
+        <tr><td>Arducam OV5647 (Pi camera)</td><td>Video for rPPG and mood</td><td>CSI ribbon to the Pi</td></tr>
+        <tr><td>Seeed MR60BHA2 on a XIAO ESP32-C6</td><td>60 GHz radar: heart rate, breathing, presence, distance</td><td>USB serial to the Pi</td></tr>
+        <tr><td>ESP32-S3 (N16R8)</td><td>Real-time bridge for audio and the fingertip sensor</td><td>USB serial to the Pi</td></tr>
+        <tr><td>INMP441</td><td>Microphone, 16 kHz</td><td>I²S to the ESP32</td></tr>
+        <tr><td>MAX98357A + 2 W, 8 Ω speaker</td><td>Baymax's voice</td><td>I²S from the ESP32</td></tr>
+        <tr><td>SparkFun MAX30101 + MAX32664</td><td>Fingertip PPG heart rate</td><td>I²C to the ESP32</td></tr>
+        <tr><td>3.5″ LCD</td><td>The animated face</td><td>SPI from the Pi</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="esp32">Design choice: the ESP32 is a sub-driver for the Pi</h3>
+  <div class="cards">
+    <div class="card soft"><div class="k">Why 1 · pins</div><h3>Few free pins on the Pi</h3><p>The LCD already uses SPI; the mic and amp need I²S and the PPG needs I²C. The ESP32 has the pins.</p></div>
+    <div class="card soft"><div class="k">Why 2 · load</div><h3>Spread out the work</h3><p>The ESP32 keeps 16 kHz audio timing and runs the PPG. The Pi just reads and writes packets.</p></div>
+    <div class="card"><div class="k">Why 3 · one link</div><h3>Wi-Fi → one USB cable</h3><p>Earlier versions streamed over Wi-Fi. Now four streams share one framed serial link that also powers the board.</p></div>
+  </div>
+  <p>Every message in both directions is wrapped in the same frame:</p>
+  <figure class="diagram mid">
+    <svg viewBox="0 0 760 116" role="img" aria-label="Serial frame: two sync bytes A5 5A, a two-byte little-endian length, then the payload (a four-byte tag naming the stream, then its data, up to 1024 bytes in all), then one XOR checksum byte.">
+      <path class="arrow" d="M250 34 L250 26 L650 26 L650 34"/>
+      <text class="s" x="450" y="18" text-anchor="middle">payload, up to 1024 bytes</text>
+      <rect class="box" x="2" y="40" width="754" height="44" rx="6"/>
+      <path class="arrow" d="M120 40 V84 M250 40 V84 M400 40 V84 M650 40 V84"/>
+      <text class="m" x="61" y="67" text-anchor="middle">A5 5A</text>
+      <text class="m" x="185" y="67" text-anchor="middle">length</text>
+      <text class="m" x="325" y="67" text-anchor="middle">tag</text>
+      <text class="m" x="525" y="67" text-anchor="middle">data</text>
+      <text class="m" x="703" y="67" text-anchor="middle">XOR</text>
+      <text class="s" x="61" y="104" text-anchor="middle">sync, 2 bytes</text>
+      <text class="s" x="185" y="104" text-anchor="middle">2 bytes, little-endian</text>
+      <text class="s" x="325" y="104" text-anchor="middle">which stream, 4 bytes</text>
+      <text class="s" x="525" y="104" text-anchor="middle">audio, a PPG reading or text</text>
+      <text class="s" x="703" y="104" text-anchor="middle">checksum, 1 byte</text>
+    </svg>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Tag</th><th>Carries</th><th>Direction</th></tr></thead>
+      <tbody>
+        <tr><td><code>AUD0</code></td><td>Microphone audio, 16 kHz</td><td>ESP32 → Pi</td></tr>
+        <tr><td><code>PPG0</code></td><td>One PPG reading: heart rate, confidence, SpO₂, status</td><td>ESP32 → Pi</td></tr>
+        <tr><td><code>LOG0</code></td><td>Log text from the ESP32</td><td>ESP32 → Pi</td></tr>
+        <tr><td><code>SPK0</code></td><td>Speaker audio</td><td>Pi → ESP32</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>On the Pi, the esp32 node searches the byte stream for <code>A5 5A</code>, so boot text and noise are skipped. A frame whose XOR doesn't match is thrown away and the search moves on. The trade-off is one more piece of firmware to keep in step with the Pi's code. The ESP32 also restarts whenever its port is opened, so it beeps on every launch, which turned out to be a handy sign that the speaker works.</p>
+
+  <!-- ===================================================== nodes -->
+  <h2 id="nodes">Software: seven ROS 2 nodes, talking only through topics</h2>
+  <p>Each device has exactly one owner node. The state machine (FSM) node never touches hardware, only topics. One launch file, <code>healthbot.launch.py</code>, starts all seven nodes and the face.</p>
+  <figure class="diagram wide">
+    <svg viewBox="0 0 920 446" role="img" aria-label="ROS 2 node graph. The camera node publishes /camera/face to the rppg and emotion nodes and /camera/face_detected to the emotion node. rppg publishes /rppg/heart_rate, emotion publishes /emotion/mood, mmwave publishes /mmwave/heart_rate, presence and distance, and esp32 publishes /microphone and the /ppg topics, all to the FSM node. The FSM node runs speech-to-text, heart-rate fusion, the LLM call and text-to-speech; it publishes /speaker back to the esp32 node and /face/expression to the face node, which drives the LCD face, and it calls the OpenAI API over HTTPS.">
+      <text class="col" x="10" y="16">DEVICES</text>
+      <text class="col" x="190" y="16">DRIVER NODES</text>
+      <text class="col" x="520" y="16">BRAIN</text>
+      <text class="col" x="780" y="16">OUTPUTS</text>
+
+      <!-- devices -->
+      <rect class="box" x="10" y="40" width="120" height="48" rx="6"/>
+      <text class="t" x="70" y="61" text-anchor="middle">Pi camera</text><text class="s" x="70" y="77" text-anchor="middle">OV5647</text>
+      <rect class="box" x="10" y="246" width="120" height="48" rx="6"/>
+      <text class="t" x="70" y="267" text-anchor="middle">60 GHz radar</text><text class="s" x="70" y="283" text-anchor="middle">MR60BHA2</text>
+      <rect class="box" x="10" y="352" width="120" height="72" rx="6"/>
+      <text class="t" x="70" y="380" text-anchor="middle">ESP32-S3</text><text class="s" x="70" y="396" text-anchor="middle">mic · speaker</text><text class="s" x="70" y="410" text-anchor="middle">fingertip PPG</text>
+
+      <!-- driver nodes -->
+      <rect class="box" x="190" y="40" width="140" height="48" rx="22"/>
+      <text class="t" x="260" y="69" text-anchor="middle">camera</text>
+      <rect class="box" x="220" y="124" width="110" height="40" rx="20"/>
+      <text class="t" x="275" y="149" text-anchor="middle">rppg</text>
+      <rect class="box" x="220" y="184" width="110" height="40" rx="20"/>
+      <text class="t" x="275" y="209" text-anchor="middle">emotion</text>
+      <rect class="box" x="190" y="246" width="140" height="48" rx="22"/>
+      <text class="t" x="260" y="275" text-anchor="middle">mmwave</text>
+      <rect class="box" x="190" y="352" width="140" height="72" rx="22"/>
+      <text class="t" x="260" y="393" text-anchor="middle">esp32</text>
+
+      <!-- brain -->
+      <rect class="box hub" x="520" y="40" width="150" height="384" rx="14"/>
+      <text class="t big" x="595" y="196" text-anchor="middle">FSM node</text>
+      <text class="s" x="595" y="220" text-anchor="middle">Moonshine STT</text>
+      <text class="s" x="595" y="236" text-anchor="middle">Kalman HR fusion</text>
+      <text class="s" x="595" y="252" text-anchor="middle">LLM: reply + state</text>
+      <text class="s" x="595" y="268" text-anchor="middle">Piper TTS</text>
+
+      <!-- outputs -->
+      <rect class="box" x="780" y="40" width="130" height="48" rx="22"/>
+      <text class="t" x="845" y="69" text-anchor="middle">face</text>
+      <rect class="box" x="780" y="130" width="130" height="48" rx="6"/>
+      <text class="t" x="845" y="151" text-anchor="middle">LCD face</text><text class="s" x="845" y="167" text-anchor="middle">run.py · SPI</text>
+      <rect class="box cloud" x="780" y="240" width="130" height="48" rx="6"/>
+      <text class="t" x="845" y="261" text-anchor="middle">OpenAI API</text><text class="s" x="845" y="277" text-anchor="middle">over Wi-Fi</text>
+
+      <!-- device links -->
+      <path class="arrow" marker-end="url(#ah)" d="M130 64 L190 64"/>
+      <path class="arrow" marker-end="url(#ah)" d="M130 270 L190 270"/>
+      <path class="arrow" marker-start="url(#ah)" marker-end="url(#ah)" d="M130 388 L190 388"/>
+
+      <!-- camera fan-out -->
+      <path class="arrow" marker-end="url(#ah)" d="M275 88 L275 124"/>
+      <text class="topic" x="283" y="110">/camera/face</text>
+      <path class="arrow" marker-end="url(#ah)" d="M205 88 L205 204 L220 204"/>
+      <text class="topic" x="199" y="150" text-anchor="end">/camera/face</text>
+      <text class="topic" x="199" y="164" text-anchor="end">/camera/face_detected</text>
+
+      <!-- into the FSM -->
+      <path class="arrow" marker-end="url(#ah)" d="M330 144 L520 144"/>
+      <text class="topic" x="340" y="137">/rppg/heart_rate</text>
+      <path class="arrow" marker-end="url(#ah)" d="M330 204 L520 204"/>
+      <text class="topic" x="340" y="197">/emotion/mood</text>
+      <path class="arrow" marker-end="url(#ah)" d="M330 270 L520 270"/>
+      <text class="topic" x="340" y="263">/mmwave/heart_rate</text>
+      <text class="topic" x="340" y="286">/mmwave/presence</text>
+      <text class="topic" x="340" y="299">/mmwave/distance</text>
+      <path class="arrow" marker-end="url(#ah)" d="M330 380 L520 380"/>
+      <text class="topic" x="340" y="344">/microphone</text>
+      <text class="topic" x="340" y="358">/ppg/heart_rate</text>
+      <text class="topic" x="340" y="372">/ppg/finger</text>
+      <path class="arrow" marker-end="url(#ah)" d="M520 408 L330 408"/>
+      <text class="topic" x="340" y="424">/speaker</text>
+
+      <!-- out of the FSM -->
+      <path class="arrow" marker-end="url(#ah)" d="M670 64 L780 64"/>
+      <text class="topic" x="673" y="57">/face/expression</text>
+      <path class="arrow" marker-end="url(#ah)" d="M845 88 L845 130"/>
+      <path class="arrow dashed" marker-start="url(#ah)" marker-end="url(#ah)" d="M670 264 L780 264"/>
+      <text class="wire" x="725" y="256" text-anchor="middle">HTTPS</text>
+    </svg>
+    <figcaption>Rounded pills are ROS 2 nodes; square boxes are hardware. Topics are written on the arrows.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Node</th><th>Owns</th><th>Publishes</th><th>Listens to</th></tr></thead>
+      <tbody>
+        <tr><td>camera</td><td>Pi camera</td><td><code>/camera/image_raw</code> <code>/camera/face</code> <code>/camera/face_detected</code></td><td>—</td></tr>
+        <tr><td>rppg</td><td>—</td><td><code>/rppg/heart_rate</code></td><td><code>/camera/face</code></td></tr>
+        <tr><td>emotion</td><td>—</td><td><code>/emotion/mood</code></td><td><code>/camera/face</code> <code>/camera/face_detected</code></td></tr>
+        <tr><td>mmwave</td><td>Radar</td><td><code>/mmwave/heart_rate</code> <code>/mmwave/breath_rate</code> <code>/mmwave/presence</code> <code>/mmwave/distance</code>, plus the raw phase waveforms</td><td>—</td></tr>
+        <tr><td>esp32</td><td>ESP32-S3</td><td><code>/microphone</code> <code>/ppg/heart_rate</code> <code>/ppg/spo2</code> <code>/ppg/confidence</code> <code>/ppg/finger</code></td><td><code>/speaker</code></td></tr>
+        <tr><td>FSM</td><td>—</td><td><code>/speaker</code> <code>/face/expression</code> <code>/fsm/state</code> <code>/fsm/fused_heart_rate</code></td><td>The microphone, all three heart rates, <code>/ppg/finger</code>, radar presence and distance, and the mood</td></tr>
+        <tr><td>face</td><td>LCD</td><td>—</td><td><code>/face/expression</code> <code>/face/state</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Keeping hardware behind topics paid off in testing. We could check each part on its own (publishing <code>surprised</code> to <code>/face/expression</code> changes the face; see <a href="m2.html">Milestone 2</a>), record a whole session with <code>ros2 bag</code>, and later recompute the heart-rate fusion offline on exactly the same data (see <a href="evaluation.html">Evaluation</a>).</p>
+
+  <!-- ===================================================== heart rate -->
+  <h2 id="heart-rate">Measuring heart rate three ways</h2>
+  <div class="cards">
+    <div class="card">
+      <div class="k">Contact</div>
+      <h3>Fingertip PPG</h3>
+      <p>MAX30101 + MAX32664, on the ESP32</p>
+      <ol>
+        <li>An LED shines into your fingertip.</li>
+        <li>Each beat pushes in blood, which soaks up light.</li>
+        <li>The MAX32664 counts the dips in reflected light → BPM.</li>
+      </ol>
+      <p class="needs">Needs a finger on it, and 20–30 s to warm up.</p>
+    </div>
+    <div class="card">
+      <div class="k">Camera</div>
+      <h3>rPPG</h3>
+      <p>Arducam OV5647 · POS method</p>
+      <ol>
+        <li>The camera node finds your face and crops it.</li>
+        <li>Each beat makes your skin a tiny bit redder, too small to see.</li>
+        <li>The POS method separates that pulse from changes in light and motion → BPM.</li>
+      </ol>
+      <p class="needs">Needs a steady face in good light, about 6 s in view.</p>
+    </div>
+    <div class="card">
+      <div class="k">Radar</div>
+      <h3>mmWave</h3>
+      <p>Seeed MR60BHA2 · 60 GHz</p>
+      <ol>
+        <li>It sends out 60 GHz radio waves.</li>
+        <li>The echo shifts as your chest moves, by less than 1 mm per beat.</li>
+        <li>The module removes breathing and keeps the beat → BPM.</li>
+      </ol>
+      <p class="needs">Needs you 40–150 cm away, facing it.</p>
+    </div>
+  </div>
+  <p>The rPPG node is built from the open-source <a href="https://github.com/ubicomplab/rPPG-Toolbox" target="_blank" rel="noopener">rPPG-Toolbox</a>. The camera node publishes one face crop, and the emotion node reuses it: it runs HSEmotion, a small facial-expression model, and publishes one of five moods, or <code>away</code> when no face is in view. The radar also reports presence, which, together with a face in view, is how Baymax knows someone has walked up.</p>
+
+  <!-- ===================================================== fusion -->
+  <h2 id="fusion">Sensor fusion: three numbers into one</h2>
+  <p>The three sensors disagree, drop out, and report at different rates. Once a second, the FSM fuses whatever is fresh into one heart rate and publishes it on <code>/fsm/fused_heart_rate</code>. Each sensor has a σ, how many BPM it is typically off: the fingertip is trusted most, then the radar, then the camera. Both methods first throw out readings older than 3 s or outside 40–180 BPM, and radar readings when you are nearer than 40 cm or farther than 150 cm.</p>
+  <div class="cards">
+    <div class="card soft">
+      <div class="k">Method 1 · no memory</div>
+      <h3>Weighted average</h3>
+      <ol>
+        <li>If all three sensors have a reading, drop any more than 15 BPM from the median.</li>
+        <li>Average the rest, each weighted by 1 / σ².</li>
+      </ol>
+      <p class="needs">Simple, but one bad reading moves the answer at once, and the answer jumps whenever a sensor drops in or out.</p>
+    </div>
+    <div class="card">
+      <div class="k">Method 2 · in use</div>
+      <h3>1-D Kalman filter</h3>
+      <p>Keeps one estimate <em>x</em> and how unsure it is, <em>P</em>. For each new reading <em>z</em> with <em>R</em> = σ²:</p>
+<pre><code><span class="c">predict</span>  P += Q·dt
+<span class="c">gate</span>     reject if (z − x)² > 9·(P + R)
+<span class="c">update</span>   K  = P / (P + R)
+         x += K·(z − x)
+         P *= 1 − K</code></pre>
+      <p class="needs">Smooth, and it remembers. Spikes more than 3σ off are gated out, and after 10 s with no reading accepted it starts over.</p>
+    </div>
+  </div>
+  <p>Q = 1 BPM² per second says how fast a heart rate can drift, so the filter grows less sure the longer it goes without a reading. The 10-second reset keeps one person's heart rate from carrying over to the next. The cost of memory is lag: when the first readings are wrong, the filter holds on to them until better readings pull it back, or until the reset. In our recordings the Kalman filter cut the error by 31% (calm) and 15% (after push-ups) compared with the weighted average; <a href="evaluation.html#heart-rate">see Evaluation</a>.</p>
+
+  <!-- ===================================================== fsm -->
+  <h2 id="fsm">The state machine: five states, each with its own face</h2>
+  <figure class="diagram wide">
+    <svg viewBox="0 0 880 380" role="img" aria-label="State machine. Idle (sleepy face) goes to Active (attentive face) on the wake word or when someone walks up. Active is the hub: the LLM picks Ask_Mood (curious), Talking (happy) or Diagnosis (suspicious), and each returns to Active when the LLM says the task is done. 'Baymax, shut down' returns to Idle from any state; it is handled on the robot and works offline.">
+      <!-- states -->
+      <rect class="box" x="10" y="168" width="200" height="64" rx="12"/>
+      <use href="#face-idle" x="22" y="178" width="44" height="44"/>
+      <text class="t big" x="78" y="197">Idle</text><text class="s" x="78" y="215">sleepy · waiting</text>
+
+      <rect class="box hub" x="330" y="168" width="200" height="64" rx="12"/>
+      <use href="#face-active" x="342" y="178" width="44" height="44"/>
+      <text class="t big" x="398" y="197">Active</text><text class="s" x="398" y="215">attentive · the hub</text>
+
+      <rect class="box" x="670" y="28" width="200" height="64" rx="12"/>
+      <use href="#face-curious" x="682" y="38" width="44" height="44"/>
+      <text class="t big" x="738" y="57">Ask_Mood</text><text class="s" x="738" y="75">curious · your mood</text>
+
+      <rect class="box" x="670" y="168" width="200" height="64" rx="12"/>
+      <use href="#face-happy" x="682" y="178" width="44" height="44"/>
+      <text class="t big" x="738" y="197">Talking</text><text class="s" x="738" y="215">happy · open chat</text>
+
+      <rect class="box" x="670" y="308" width="200" height="64" rx="12"/>
+      <use href="#face-suspicious" x="682" y="318" width="44" height="44"/>
+      <text class="t big" x="738" y="337">Diagnosis</text><text class="s" x="738" y="355">suspicious · heart rate</text>
+
+      <!-- Idle -> Active -->
+      <path class="arrow" marker-end="url(#ah)" d="M210 200 L330 200"/>
+      <text class="s" x="270" y="176" text-anchor="middle">“Baymax”, or</text>
+      <text class="s" x="270" y="190" text-anchor="middle">someone walks up</text>
+
+      <!-- Active <-> tasks -->
+      <path class="arrow" marker-start="url(#ah)" marker-end="url(#ah)" d="M530 186 C600 186, 600 60, 670 60"/>
+      <path class="arrow" marker-start="url(#ah)" marker-end="url(#ah)" d="M530 200 L670 200"/>
+      <path class="arrow" marker-start="url(#ah)" marker-end="url(#ah)" d="M530 214 C600 214, 600 340, 670 340"/>
+      <text class="s" x="600" y="194" text-anchor="middle">LLM picks a task</text>
+      <text class="s" x="600" y="218" text-anchor="middle">LLM: task done</text>
+
+      <!-- shut down -->
+      <path class="arrow dashed" marker-end="url(#ah)" d="M430 232 C430 334, 110 334, 110 236"/>
+      <text class="s" x="270" y="334" text-anchor="middle">“Baymax, shut down”, from any state:</text>
+      <text class="s" x="270" y="348" text-anchor="middle">handled on the robot, works offline</text>
+    </svg>
+    <figcaption>Active is the hub: every task state returns to it. “Shut down” goes back to Idle from any state.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>State</th><th>Face</th><th>What Baymax does</th><th>Moves on when</th></tr></thead>
+      <tbody>
+        <tr><td>Idle</td><td>sleepy</td><td>Waits. Baymax starts here.</td><td>You say “Baymax”, or someone arrives: the radar senses presence, or the camera sees a face, after at least 5 s of nobody → Active</td></tr>
+        <tr><td>Active</td><td>attentive</td><td>Listens. Every sentence goes to the LLM; no wake word needed while awake.</td><td>The LLM picks a task → that state. “Shut down” → Idle</td></tr>
+        <tr><td>Ask_Mood</td><td>curious</td><td>Says which mood the camera reads and asks if that's how you feel.</td><td>You've said how you feel, or don't want to → Active</td></tr>
+        <tr><td>Talking</td><td>happy</td><td>Open conversation.</td><td>You change the subject or stop chatting → Active</td></tr>
+        <tr><td>Diagnosis</td><td>suspicious</td><td>Reads out the fused heart rate. With no reading, says what to fix: a fingertip on the sensor, about 1 m from the radar, face the camera, hold still.</td><td>You've had a reading and your questions are answered, or you give up → Active</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Since <a href="m2.html">Milestone 2</a>, the Sleep and Done states have merged into Idle, so seven states became five.</p>
+
+  <h3>Design choice: the LLM picks the state, and the code checks it</h3>
+  <p>At first, states changed on keyword commands: “check my vitals” → Diagnosis. With a fast but noisy transcript, they kept missing. Our wake-word list grew entries like “bay max”, “vmax” and “the max”, because that is how the small speech model hears “Baymax”. So now every sentence goes to the LLM, which must answer in a fixed JSON shape: a spoken reply and the next state.</p>
+<pre><code>LLM_STATES = ['Active', 'Talking', 'Ask_Mood', 'Diagnosis', 'Idle']
+LLM_SCHEMA = {                          <span class="c"># structured output</span>
+  'properties': {
+    'next_state': {'enum': LLM_STATES},
+    'reply': {'type': 'string'}},
+  'required': ['next_state', 'reply']}
+
+if next_state is None:                  <span class="c"># OpenAI failed</span>
+    next_state = self.command(words) or self.state
+if reply:
+    self.speak(reply, record=False)
+if next_state in LLM_STATES:            <span class="c"># never trust blindly</span>
+    self.state = next_state</code></pre>
+  <p class="src">HealthBot/FSM.py (trimmed)</p>
+  <p>With each sentence the LLM also gets a snapshot: the current state, the fused heart rate, what each sensor sees (finger on the sensor or not, radar reading or not), and the mood from the camera. It is told to report only the fused heart rate, never one sensor's number, never to make one up, and never to diagnose. The code still has the last word:</p>
+  <ul>
+    <li>The next state must be one of the five, or it is ignored.</li>
+    <li>“Baymax, shut down” is matched on the robot, instantly, and works offline.</li>
+    <li>If OpenAI fails (no network, no key, a 10 s timeout, bad JSON), the old keyword commands take over, and Ask_Mood and Diagnosis speak fixed lines. Diagnosis then opens with a disclaimer: “This is a college student project. Biometric data and insights are inaccurate. Consult a doctor if you have health concerns.”</li>
+  </ul>
+  <p class="callout">The trade-off: Baymax understands loose phrasing and can hold a real conversation, but talking needs internet and an API key, and what you say is sent to OpenAI as text. Audio, video and the raw sensor streams stay on the Pi.</p>
+
+  <!-- ===================================================== voice -->
+  <h2 id="voice">Voice: from your voice to Baymax's reply</h2>
+  <figure class="diagram wide">
+    <svg viewBox="0 0 900 76" role="img" aria-label="Voice pipeline: microphone on the ESP32 at 16 kHz, then voice activity detection (0.5 s of silence ends a sentence), then Moonshine Tiny speech-to-text, then OpenAI for the reply and next state, then Piper text-to-speech per sentence, then the speaker through the ESP32 amplifier.">
+      <rect class="box" x="1" y="8" width="128" height="60" rx="10"/>
+      <text class="t" x="65" y="34" text-anchor="middle">Mic</text><text class="s" x="65" y="52" text-anchor="middle">ESP32 · 16 kHz</text>
+      <rect class="box" x="155" y="8" width="128" height="60" rx="10"/>
+      <text class="t" x="219" y="34" text-anchor="middle">VAD</text><text class="s" x="219" y="52" text-anchor="middle">0.5 s silence ends it</text>
+      <rect class="box dark" x="309" y="8" width="128" height="60" rx="10"/>
+      <text class="t inv" x="373" y="34" text-anchor="middle">STT</text><text class="s inv" x="373" y="52" text-anchor="middle">Moonshine Tiny</text>
+      <rect class="box dark" x="463" y="8" width="128" height="60" rx="10"/>
+      <text class="t inv" x="527" y="34" text-anchor="middle">OpenAI</text><text class="s inv" x="527" y="52" text-anchor="middle">reply + next state</text>
+      <rect class="box dark" x="617" y="8" width="128" height="60" rx="10"/>
+      <text class="t inv" x="681" y="34" text-anchor="middle">TTS</text><text class="s inv" x="681" y="52" text-anchor="middle">Piper · per sentence</text>
+      <rect class="box" x="771" y="8" width="128" height="60" rx="10"/>
+      <text class="t" x="835" y="34" text-anchor="middle">Speaker</text><text class="s" x="835" y="52" text-anchor="middle">ESP32 · amp</text>
+      <path class="arrow" marker-end="url(#ah)" d="M131 38 L153 38"/>
+      <path class="arrow" marker-end="url(#ah)" d="M285 38 L307 38"/>
+      <path class="arrow" marker-end="url(#ah)" d="M439 38 L461 38"/>
+      <path class="arrow" marker-end="url(#ah)" d="M593 38 L615 38"/>
+      <path class="arrow" marker-end="url(#ah)" d="M747 38 L769 38"/>
+    </svg>
+    <figcaption>The dark steps run inside the FSM node.</figcaption>
+  </figure>
+  <ol>
+    <li><strong>Mic.</strong> The ESP32 streams 16 kHz audio to the Pi on <code>/microphone</code>.</li>
+    <li><strong>VAD.</strong> WebRTC voice-activity detection, in its strictest mode, finds speech in 30 ms frames; half a second of silence ends a sentence.</li>
+    <li><strong>STT.</strong> Moonshine Tiny, a streaming model, transcribes on the Pi while you talk, so the text is ready 0.04 s after you stop. We timed seven models on the Pi before choosing it (<a href="evaluation.html#stt">see Evaluation</a>). It gets fewer words right than Whisper base.en (33% vs 80%), but Whisper took 2.73 s; the LLM makes sense of the rougher text.</li>
+    <li><strong>OpenAI.</strong> Returns the reply and the next state, as above, with the last 20 messages of the conversation for context.</li>
+    <li><strong>TTS.</strong> Piper speaks the first sentence while the rest is still being generated, so Baymax starts talking sooner. The audio is resampled to 16 kHz and sent on <code>/speaker</code>.</li>
+    <li><strong>Speaker.</strong> The ESP32 plays it through the MAX98357A amplifier.</li>
+  </ol>
+
+  <!-- ===================================================== choices -->
+  <h2 id="choices">Key design choices and what they mean</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Choice</th><th>Why</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td>Everything on one Pi 5</td><td>A self-contained desktop robot, with no laptop in the loop</td><td>Limited compute, so small, fast models and methods: Moonshine Tiny, POS for rPPG, an ONNX emotion model</td></tr>
+        <tr><td>ESP32 as a sub-driver</td><td>Pins, real-time audio, one cable</td><td>The Pi only reads and writes frames; one more firmware to keep in step</td></tr>
+        <tr><td>One owner node per device; the FSM only uses topics</td><td>Modular, and each part can be tested alone</td><td>Faces and voice can be tested with <code>ros2 topic pub</code>; recordings can be replayed for offline evaluation</td></tr>
+        <tr><td>Kalman filter over a weighted average</td><td>Memory, and outlier gating</td><td>31% / 15% less error in our recordings, but it lags fast changes and can hold a bad first reading</td></tr>
+        <tr><td>Moonshine Tiny over Whisper</td><td>Speed: 0.04 s vs 2.73 s after you stop</td><td>Noisier transcripts, so the LLM has to make sense of them</td></tr>
+        <tr><td>The LLM picks the state</td><td>Keyword commands were brittle with noisy text</td><td>Needs internet and an API key; the code keeps an offline “shut down” and keyword fallbacks</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===================================================== changes -->
+  <h2 id="changes">How the design changed since the proposal</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Part</th><th>Proposal</th><th>Final</th></tr></thead>
+      <tbody>
+        <tr><td>Robot</td><td>“Navi”, a desktop robot; a full-size Baymax as the stretch goal</td><td>Baymax, a stationary desktop robot</td></tr>
+        <tr><td>Heart rate</td><td>rPPG + mmWave, with a pulse oximeter as a fallback</td><td>Fingertip PPG + rPPG + mmWave, fused with a Kalman filter</td></tr>
+        <tr><td>Mood</td><td>A 1–10 score on the touchscreen</td><td>An emotion model on the camera, and Baymax asks you by voice</td></tr>
+        <tr><td>Speech-to-text</td><td>Whisper</td><td>Moonshine Tiny, streaming</td></tr>
+        <tr><td>Language model</td><td>Llama 3.2, run locally</td><td>OpenAI API</td></tr>
+        <tr><td>Voice</td><td>OmniVoice (voice cloning)</td><td>Piper</td></tr>
+        <tr><td>Compute</td><td>Pi 5, with a laptop for heavy models</td><td>Everything on one Pi 5</td></tr>
+        <tr><td>Commands</td><td>Fixed voice commands per state</td><td>The LLM picks the state; keywords as a fallback</td></tr>
+        <tr><td>States</td><td>Sleep, Idle, Active, Ask_Mood, Talking, Diagnose</td><td>Idle, Active, Ask_Mood, Talking, Diagnosis</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ===================================================== differently -->
+  <h2 id="differently">What we'd do differently</h2>
+  <ul>
+    <li><strong>Measure earlier.</strong> We recorded our ground-truth heart-rate runs against an Apple Watch only in the final week, with one person. Starting at Milestone 1 would have let us set each sensor's σ from its measured error instead of by estimate, and test more people.</li>
+    <li><strong>Build the voice loop around the LLM from the start.</strong> We first built keyword commands and spent time fighting misheard wake words before handing state choice to the LLM.</li>
+    <li><strong>Keep conversations on the robot.</strong> Our proposal planned a local language model so nothing personal leaves the desk. A health robot hears personal things; a local model, or a clear opt-in before anything goes to the cloud, would honor that plan.</li>
+  </ul>
+
+  <nav class="next" aria-label="Other pages">
+    <a href="demo.html">← Demo &amp; Inspiration</a>
+    <a href="evaluation.html">System Evaluation →</a>
+  </nav>
+</main>
+
+<footer>© <span id="year"></span> Baymax</footer>
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+<script src="nav-eyes.js"></script>
+</body>
+</html>

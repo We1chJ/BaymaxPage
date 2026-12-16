@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baymax · Demo & Inspiration</title>
+<meta name="description" content="Baymax, a desktop health robot: what it does, how it was inspired, and its parts.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='90' fill='%230a0a0a'/%3E%3Crect x='65' y='70' width='22' height='48' rx='11' fill='white'/%3E%3Crect x='113' y='70' width='22' height='48' rx='11' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #0a0a0a;
+    --muted: #6b6b6b;
+    --line: #e4e4e4;
+    --soft: #f5f5f5;
+    --sans: "Space Grotesk", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.6;
+  }
+  a { color: inherit; }
+  ::selection { background: var(--ink); color: var(--bg); }
+
+  /* ---------- nav (same on every page) ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px clamp(16px, 4vw, 48px);
+    font-family: var(--mono); font-size: 13px;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 500; letter-spacing: .08em; }
+  .brand svg { width: 24px; height: 24px; }
+  .nav ul { display: flex; gap: clamp(14px, 3vw, 32px); list-style: none; }
+  .nav ul a { text-decoration: none; position: relative; }
+  .nav ul a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1.5px;
+    background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
+  }
+  .nav ul a:hover::after, .nav ul a[aria-current="page"]::after { transform: scaleX(1); }
+  @media (max-width: 720px) {
+    .nav { flex-wrap: wrap; gap: 10px 16px; padding-top: 14px; padding-bottom: 14px; }
+    .nav ul { flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 0; }
+  }
+
+  /* ---------- page ---------- */
+  main { max-width: 760px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 32px) 96px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.15; margin-bottom: 12px; }
+  h2 { font-size: 22px; letter-spacing: -.01em; margin: 48px 0 12px; }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  p { margin-bottom: 10px; }
+  ul, ol { padding-left: 20px; margin-bottom: 10px; }
+  li { margin-bottom: 6px; }
+  .lede { font-size: 19px; line-height: 1.5; margin-bottom: 14px; }
+  .byline { font-size: 14px; color: var(--muted); }
+  code { font-family: var(--mono); font-size: .86em; background: var(--soft); padding: 1px 4px; border-radius: 3px; }
+  figure { margin: 10px 0 18px; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .photo img { margin: 0 auto; }
+  figure video { display: block; width: 100%; height: auto; background: #000; border: 1px solid var(--line); }
+  .table-wrap { overflow-x: auto; margin: 10px 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { border-bottom: 1.5px solid var(--ink); }
+  td.say { font-weight: 500; white-space: nowrap; }
+  .callout { border-left: 3px solid var(--ink); padding: 2px 0 2px 14px; margin: 18px 0; font-size: 15px; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin: 28px 0 8px; }
+  .stat { border-top: 1.5px solid var(--ink); padding-top: 10px; }
+  .stat b { display: block; font-size: 34px; letter-spacing: -.03em; line-height: 1.1; }
+  .stat span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+
+  .faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 14px 0 6px; text-align: center; }
+  .faces svg { width: 100%; max-width: 96px; height: auto; display: block; margin: 0 auto 6px; }
+  .faces b { display: block; font-size: 14px; }
+  .faces span { display: block; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 14px 0 18px; }
+  .card { border: 1.5px solid var(--ink); border-radius: 10px; padding: 12px 14px 14px; }
+  .card .k { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .card h3 { margin: 2px 0 4px; font-size: 16px; }
+  .card p { font-size: 14px; line-height: 1.45; margin: 0; color: #333; }
+
+  .next { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 56px; padding-top: 16px; border-top: 1.5px solid var(--ink); font-family: var(--mono); font-size: 13px; }
+  .next a { text-decoration: none; }
+  .next a:hover { text-decoration: underline; }
+
+  footer {
+    border-top: 1.5px solid var(--ink); padding: 28px clamp(16px, 4vw, 48px);
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+  }
+  @media (max-width: 560px) {
+    .faces { grid-template-columns: repeat(3, 1fr); }
+    td.say { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+
+<!-- one face per FSM state, drawn like the faces on the robot's LCD -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="face-idle" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff"><rect x="30" y="56" width="13" height="7" rx="3.5"/><rect x="57" y="56" width="13" height="7" rx="3.5"/></g></symbol>
+    <symbol id="face-active" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff"><rect x="32" y="35" width="11" height="27" rx="5.5"/><rect x="57" y="35" width="11" height="27" rx="5.5"/></g></symbol>
+    <symbol id="face-curious" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff" transform="translate(0 6) rotate(-14 50 50)"><rect x="32" y="36" width="11" height="24" rx="5.5"/><rect x="57" y="36" width="11" height="24" rx="5.5"/></g></symbol>
+    <symbol id="face-happy" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff"><rect x="29" y="44" width="15" height="7" rx="3.5" transform="rotate(12 36.5 47.5)"/><rect x="56" y="44" width="15" height="7" rx="3.5" transform="rotate(-12 63.5 47.5)"/></g></symbol>
+    <symbol id="face-suspicious" viewBox="0 0 100 100"><circle cx="50" cy="50" r="48" fill="#0a0a0a"/><g fill="#fff"><rect x="33" y="37" width="11" height="24" rx="5.5"/><rect x="57" y="47" width="12" height="6" rx="3"/></g></symbol>
+  </defs>
+</svg>
+
+<nav class="nav">
+  <a class="brand" href="index.html" aria-label="Baymax home">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#0a0a0a"/><g class="brand-eyes"><rect x="63" y="66" width="24" height="54" rx="12" fill="#fff"/><rect x="113" y="66" width="24" height="54" rx="12" fill="#fff"/></g></svg>
+    Baymax
+  </a>
+  <ul>
+    <li><a href="demo.html" aria-current="page">Demo</a></li>
+    <li><a href="architecture.html">Architecture</a></li>
+    <li><a href="evaluation.html">Evaluation</a></li>
+    <li><a href="m1.html">M1</a></li>
+    <li><a href="m2.html">M2</a></li>
+    <li><a href="https://github.com/We1chJ/Baymax" target="_blank" rel="noopener">GitHub ↗</a></li>
+  </ul>
+</nav>
+
+<main>
+  <p class="eyebrow">Demo &amp; inspiration</p>
+  <h1>Meet Baymax</h1>
+  <p class="lede">Baymax is a desktop health robot. It measures your heart rate without touching you, reads your mood from your face, and talks with you, answering with an animated face on a small screen. All of its sensing and speech models run on one Raspberry Pi 5. We intended to make a mechanical enclosure for the sensors but due to time constraint we focused working on the computational aspect first.</p>
+  <p class="byline">Final project for Computational Robotics, fall 2026 · Jack Wei, Thanadetch (Detch) Mateedunsatits and Luke Wei</p>
+
+  <div class="stats">
+    <div class="stat"><b>3</b><span>heart-rate sensors: a fingertip sensor, the camera and a radar</span></div>
+    <div class="stat"><b>7.7 BPM</b><span>average error of the fused heart rate vs an Apple Watch, sitting calm</span></div>
+    <div class="stat"><b>0.04 s</b><span>from when you stop talking to the transcript, on the Pi</span></div>
+    <div class="stat"><b>7</b><span>ROS 2 nodes, talking only through topics</span></div>
+  </div>
+
+  <h2>Demo</h2>
+  <figure class="video">
+    <video controls playsinline preload="metadata" width="960" height="540" poster="images/final/baymax-demo-poster.jpg" aria-label="Baymax demo video: the robot's face on its 3.5-inch LCD, a fingertip on the PPG sensor, and the Pi camera, with sound">
+      <source src="images/final/baymax-demo.mp4" type="video/mp4">
+      Your browser can't play this video. <a href="images/final/baymax-demo.mp4">Download the demo (MP4, 10 MB)</a>.
+    </video>
+    <figcaption>Our demo (1 min 35 s) demonstrates the face animations on the 3.5″ LCD with the Pi camera on top, a fingertip on the PPG sensor, and the ESP32 breadboard (right) that runs the microphone, speaker and fingertip sensor.</figcaption>
+  </figure>
+
+  <p>A visit with Baymax goes like this:</p>
+  <ol>
+    <li>Baymax starts asleep, with a sleepy face. Walk up to it, or say “Baymax”, and it wakes up and greets you. Its radar notices you arrive, and so does its camera.</li>
+    <li>Ask for what you want. It is built for four things:</li>
+  </ol>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>You say</th><th>Baymax</th><th>Face</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="say">“Baymax, check my vitals”</td><td>Tells you your heart rate, fused from a fingertip sensor, the camera and the radar. If it can't get a reading, it tells you what to fix: put a fingertip on the sensor, face the camera, or sit about a meter away.</td><td>suspicious</td></tr>
+        <tr><td class="say">“Baymax, log my mood”</td><td>Tells you which mood the camera reads on your face, and asks if that's how you feel.</td><td>curious</td></tr>
+        <tr><td class="say">“Baymax, I'd like to talk”</td><td>Chats with you, like a voice assistant.</td><td>happy</td></tr>
+        <tr><td class="say">“Baymax, shut down”</td><td>Says goodbye and goes back to sleep. This one is handled on the robot, so it works offline.</td><td>sleepy</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>You don't have to use those exact words. Every sentence goes to a language model, which writes Baymax's reply and picks what it does next, and the robot's own code checks that choice before acting on it.</p>
+
+  <h3>Five faces, one per state</h3>
+  <div class="faces" role="list">
+    <div role="listitem"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#face-idle"/></svg><b>Idle</b><span>sleepy</span></div>
+    <div role="listitem"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#face-active"/></svg><b>Active</b><span>attentive</span></div>
+    <div role="listitem"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#face-curious"/></svg><b>Ask_Mood</b><span>curious</span></div>
+    <div role="listitem"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#face-happy"/></svg><b>Talking</b><span>happy</span></div>
+    <div role="listitem"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#face-suspicious"/></svg><b>Diagnosis</b><span>suspicious</span></div>
+  </div>
+  <p>The faces animate: the eyes blink, look around and morph from one expression to the next. The big face on our <a href="index.html">home page</a> runs the same animation engine the robot uses.</p>
+
+  <p class="callout">Baymax is a student project, not a medical device. Its contactless readings can be off by 10 BPM or more (see <a href="evaluation.html">Evaluation</a>). It is told never to diagnose or give medical advice, and to suggest a doctor for any health concern.</p>
+
+  <h2>Inspiration</h2>
+  <p>Baymax is our take on the inflatable nurse robot from Disney's <em>Big Hero 6</em>: a calm helper that notices when you're not feeling well and checks on you. A full-size, huggable Baymax was our first idea. For a 3.5-week project we scaled it down to something we could build well: a desktop robot with the same job.</p>
+  <p>What we kept from the idea:</p>
+  <ul>
+    <li>A <strong>stationary</strong> desktop robot, with no moving parts</li>
+    <li>It <strong>wakes up</strong> when someone walks over</li>
+    <li>It reads your heart rate <strong>without touching you</strong>, from a camera and a radar</li>
+    <li>It reads your <strong>mood</strong> from your face</li>
+    <li>You just <strong>talk</strong> to it: no app to open and no buttons to press</li>
+    <li>It shows how it feels on an <strong>animated face</strong></li>
+  </ul>
+  <p>Why a health robot? We wanted to take methods from medical research, like reading a pulse from video (rPPG), into a robotics project, and to get hands-on with sensors we hadn't used before. The application we had in mind is a companion that keeps track of your heart rate and mood and offers some comfort, to make everyday care a little more consistent.</p>
+  <p>Our proposal called the desktop robot Navi and kept the name Baymax for the full-size version; we have used Baymax for both since. The full-size version is still our stretch goal: tendon-driven arms inspired by SpiRobs, on servos with PID control for a gentle hug, and an inflatable body.</p>
+  <p>The animated face comes from <a href="https://github.com/jeremy-prt/bloub" target="_blank" rel="noopener">bloub</a>, an open-source bot face by Jérémy Perret (MIT license). We ported its engine to Python so it runs on the robot's LCD.</p>
+
+  <h2>How it fits together</h2>
+  <p>Baymax is twelve parts, each with one job:</p>
+  <div class="cards">
+    <div class="card"><div class="k">Sensing</div><h3>Camera</h3><p>Pi camera; one shared face crop for heart rate and mood</p></div>
+    <div class="card"><div class="k">Sensing</div><h3>rPPG</h3><p>Heart rate from tiny color changes in your face</p></div>
+    <div class="card"><div class="k">Sensing</div><h3>mmWave radar</h3><p>60 GHz radar: heart rate, breathing and presence</p></div>
+    <div class="card"><div class="k">Sensing</div><h3>Fingertip PPG</h3><p>Contact heart rate: the most accurate, but needs a finger on it</p></div>
+    <div class="card"><div class="k">Sensing</div><h3>Emotion detector</h3><p>Your face, read as one of five moods</p></div>
+    <div class="card"><div class="k">Algorithms</div><h3>Sensor fusion</h3><p>Three heart rates into one, with a Kalman filter</p></div>
+    <div class="card"><div class="k">Voice in</div><h3>Speech-to-text</h3><p>Moonshine Tiny, picked from seven models timed on the Pi</p></div>
+    <div class="card"><div class="k">Brain</div><h3>OpenAI LLM</h3><p>Writes the replies and picks the next state</p></div>
+    <div class="card"><div class="k">Voice out</div><h3>Text-to-speech</h3><p>Piper, speaking sentence by sentence</p></div>
+    <div class="card"><div class="k">Behavior</div><h3>ROS 2 state machine</h3><p>Five states; the code has the last word</p></div>
+    <div class="card"><div class="k">Hardware</div><h3>ESP32-S3 bridge</h3><p>Microphone, speaker and fingertip sensor over one USB cable</p></div>
+    <div class="card"><div class="k">Output</div><h3>LCD face</h3><p>Animated eyes, one expression per state</p></div>
+  </div>
+  <p>The sensors each feed a driver node on the Pi. One state-machine node, the brain, listens to all of them, decides what to do, and drives the face and the speaker. <a href="architecture.html">System Architecture</a> takes each part apart with diagrams, and <a href="evaluation.html">System Evaluation</a> shows how well they work.</p>
+
+  <nav class="next" aria-label="Next page">
+    <a href="index.html">← Home</a>
+    <a href="architecture.html">System Architecture →</a>
+  </nav>
+</main>
+
+<footer>© <span id="year"></span> Baymax</footer>
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+<script src="nav-eyes.js"></script>
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baymax · System Evaluation</title>
+<meta name="description" content="How well Baymax works: heart-rate accuracy against an Apple Watch, speech-to-text speed on the Pi, tests, and limitations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Ccircle cx='100' cy='100' r='90' fill='%230a0a0a'/%3E%3Crect x='65' y='70' width='22' height='48' rx='11' fill='white'/%3E%3Crect x='113' y='70' width='22' height='48' rx='11' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #0a0a0a;
+    --muted: #6b6b6b;
+    --line: #e4e4e4;
+    --soft: #f5f5f5;
+    --sans: "Space Grotesk", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.6;
+  }
+  a { color: inherit; }
+  ::selection { background: var(--ink); color: var(--bg); }
+  html { scroll-padding-top: 80px; }
+
+  /* ---------- nav (same on every page) ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px clamp(16px, 4vw, 48px);
+    font-family: var(--mono); font-size: 13px;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 500; letter-spacing: .08em; }
+  .brand svg { width: 24px; height: 24px; }
+  .nav ul { display: flex; gap: clamp(14px, 3vw, 32px); list-style: none; }
+  .nav ul a { text-decoration: none; position: relative; }
+  .nav ul a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1.5px;
+    background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
+  }
+  .nav ul a:hover::after, .nav ul a[aria-current="page"]::after { transform: scaleX(1); }
+  @media (max-width: 720px) {
+    .nav { flex-wrap: wrap; gap: 10px 16px; padding-top: 14px; padding-bottom: 14px; }
+    .nav ul { flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 0; }
+  }
+
+  /* ---------- page ---------- */
+  main { max-width: 760px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 32px) 96px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  h1 { font-size: 40px; letter-spacing: -.03em; line-height: 1.15; margin-bottom: 12px; }
+  h2 { font-size: 22px; letter-spacing: -.01em; margin: 52px 0 12px; }
+  h3 { font-size: 16px; margin: 26px 0 6px; }
+  p { margin-bottom: 10px; }
+  ul, ol { padding-left: 20px; margin-bottom: 10px; }
+  li { margin-bottom: 6px; }
+  .lede { font-size: 19px; line-height: 1.5; margin-bottom: 14px; }
+  code { font-family: var(--mono); font-size: .86em; background: var(--soft); padding: 1px 4px; border-radius: 3px; }
+  figure { margin: 12px 0 20px; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .table-wrap { overflow-x: auto; margin: 10px 0 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { border-bottom: 1.5px solid var(--ink); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.pick td { font-weight: 700; }
+  tr.split td { border-top: 1.5px solid var(--ink); }
+  .callout { border-left: 3px solid var(--ink); padding: 2px 0 2px 14px; margin: 16px 0; }
+
+  .toc { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--mono); font-size: 13px; }
+  .toc a { text-decoration: none; border-bottom: 1px solid var(--line); }
+  .toc a:hover { border-color: var(--ink); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 18px 0 10px; }
+  .stat { border-top: 1.5px solid var(--ink); padding-top: 10px; }
+  .stat b { display: block; font-size: 40px; letter-spacing: -.03em; line-height: 1.1; }
+  .stat span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+
+  /* ---------- charts ---------- */
+  .chart { overflow-x: auto; margin: 14px 0 6px; }
+  .chart svg { display: block; width: 100%; min-width: 560px; height: auto; font-family: var(--sans); }
+  .chart .t { font-size: 13px; font-weight: 700; fill: var(--ink); }
+  .chart .s { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); }
+  .chart .lab { font-size: 12.5px; fill: var(--ink); }
+  .chart .val { font-family: var(--mono); font-size: 11.5px; fill: var(--ink); }
+  .chart path { cursor: default; }
+  .chart path:hover { opacity: .8; }
+
+  .next { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 56px; padding-top: 16px; border-top: 1.5px solid var(--ink); font-family: var(--mono); font-size: 13px; }
+  .next a { text-decoration: none; }
+  .next a:hover { text-decoration: underline; }
+
+  footer {
+    border-top: 1.5px solid var(--ink); padding: 28px clamp(16px, 4vw, 48px);
+    font-family: var(--mono); font-size: 12px; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="brand" href="index.html" aria-label="Baymax home">
+    <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#0a0a0a"/><g class="brand-eyes"><rect x="63" y="66" width="24" height="54" rx="12" fill="#fff"/><rect x="113" y="66" width="24" height="54" rx="12" fill="#fff"/></g></svg>
+    Baymax
+  </a>
+  <ul>
+    <li><a href="demo.html">Demo</a></li>
+    <li><a href="architecture.html">Architecture</a></li>
+    <li><a href="evaluation.html" aria-current="page">Evaluation</a></li>
+    <li><a href="m1.html">M1</a></li>
+    <li><a href="m2.html">M2</a></li>
+    <li><a href="https://github.com/We1chJ/Baymax" target="_blank" rel="noopener">GitHub ↗</a></li>
+  </ul>
+</nav>
+
+<main>
+  <p class="eyebrow">How we know it works</p>
+  <h1>System Evaluation</h1>
+  <p class="lede">We wanted Baymax to do two jobs: 
+    (1) reporting your heart rate as accurately as possible, and 
+    (2) hearing you quickly enough to feel like a conversation. 
+    We measured both on the robot itself. 
+    This page covers those experiments, the tests in our code, and what the system could still implement in the future.</p>
+  <ul class="toc">
+    <li><a href="#heart-rate">Heart-rate accuracy</a></li>
+    <li><a href="#stt">Speech-to-text</a></li>
+    <li><a href="#tests">Tests</a></li>
+    <li><a href="#limits">Limitations</a></li>
+    <li><a href="#more-time">With more time</a></li>
+  </ul>
+
+  <!-- ===================================================== heart rate -->
+  <h2 id="heart-rate">Heart-rate accuracy: the Kalman filter beat the weighted average</h2>
+  <h3>Setup</h3>
+  <ul>
+    <li><strong>Subject and runs.</strong> One person (Jack), two recordings on December 8: sitting calm (about 3 minutes), and right after push-ups (about 2 minutes), in front of Baymax's sensors.</li>
+    <li><strong>Truth.</strong> Jack's Apple Watch heart-rate readings, with their exact times from the iPhone's Health export, linearly interpolated between readings.</li>
+    <li><strong>Recording.</strong> Every topic except the camera images was recorded with <code>ros2 bag</code>. Both fusion methods were then recomputed offline from the same recording (<code>scripts/plot_heart_rate.py</code>), so they saw identical inputs. The σ values were 3 BPM for the fingertip, 7 for the radar and 8 for the camera.</li>
+    <li><strong>Metric.</strong> Mean absolute error (MAE) against the truth, over every reading each source produced.</li>
+  </ul>
+
+  <figure class="chart">
+    <svg viewBox="0 0 760 236" role="img" aria-label="Mean absolute error against an Apple Watch, in BPM. Calm: finger PPG 2.3, rPPG 10.2, mmWave 15.4, weighted average 11.1, Kalman 7.7. Right after push-ups: finger PPG 2.6, rPPG 14.5, mmWave 14.4, weighted average 10.8, Kalman 9.2.">
+      <text class="t" x="0" y="18">Calm</text>
+      <line x1="179.0" y1="32" x2="179.0" y2="212" stroke="#e4e4e4"/>
+      <text class="s" x="179.0" y="226" text-anchor="middle">5</text>
+      <line x1="254.0" y1="32" x2="254.0" y2="212" stroke="#e4e4e4"/>
+      <text class="s" x="254.0" y="226" text-anchor="middle">10</text>
+      <line x1="329.0" y1="32" x2="329.0" y2="212" stroke="#e4e4e4"/>
+      <text class="s" x="329.0" y="226" text-anchor="middle">15</text>
+      <text class="s" x="104" y="226" text-anchor="middle">0</text>
+      <line x1="104" y1="32" x2="104" y2="212" stroke="#0a0a0a" stroke-width="1"/>
+      <line x1="6" y1="144" x2="374.0" y2="144" stroke="#e4e4e4" stroke-dasharray="3 3"/>
+      <text class="lab" x="96" y="53" text-anchor="end">Finger PPG</text>
+      <path d="M104.0 40.0 h30.5 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-30.5 z" fill="#949494"><title>Finger PPG, calm: 2.3 BPM mean absolute error (71 readings)</title></path>
+      <text class="val" x="144.5" y="53">2.3</text>
+      <text class="lab" x="96" y="87" text-anchor="end">rPPG</text>
+      <path d="M104.0 74.0 h149.0 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-149.0 z" fill="#949494"><title>rPPG, calm: 10.2 BPM mean absolute error (116 readings)</title></path>
+      <text class="val" x="263.0" y="87">10.2</text>
+      <text class="lab" x="96" y="121" text-anchor="end">mmWave</text>
+      <path d="M104.0 108.0 h227.0 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-227.0 z" fill="#949494"><title>mmWave, calm: 15.4 BPM mean absolute error (278 readings)</title></path>
+      <text class="val" x="341.0" y="121">15.4</text>
+      <text class="lab" x="96" y="165" text-anchor="end">Weighted avg</text>
+      <path d="M104.0 152.0 h162.5 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-162.5 z" fill="#949494"><title>Weighted avg, calm: 11.1 BPM mean absolute error (139 readings)</title></path>
+      <text class="val" x="276.5" y="165">11.1</text>
+      <text class="lab" x="96" y="199" text-anchor="end" font-weight="700">Kalman</text>
+      <path d="M104.0 186.0 h111.5 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-111.5 z" fill="#0a0a0a"><title>Kalman, calm: 7.7 BPM mean absolute error (158 readings)</title></path>
+      <text class="val" x="225.5" y="199" font-weight="700">7.7</text>
+      <text class="t" x="390" y="18">Right after push-ups</text>
+      <line x1="569.0" y1="32" x2="569.0" y2="212" stroke="#e4e4e4"/>
+      <text class="s" x="569.0" y="226" text-anchor="middle">5</text>
+      <line x1="644.0" y1="32" x2="644.0" y2="212" stroke="#e4e4e4"/>
+      <text class="s" x="644.0" y="226" text-anchor="middle">10</text>
+      <line x1="719.0" y1="32" x2="719.0" y2="212" stroke="#e4e4e4"/>
+      <text class="s" x="719.0" y="226" text-anchor="middle">15</text>
+      <text class="s" x="494" y="226" text-anchor="middle">0</text>
+      <line x1="494" y1="32" x2="494" y2="212" stroke="#0a0a0a" stroke-width="1"/>
+      <line x1="396" y1="144" x2="764.0" y2="144" stroke="#e4e4e4" stroke-dasharray="3 3"/>
+      <text class="lab" x="486" y="53" text-anchor="end">Finger PPG</text>
+      <path d="M494.0 40.0 h35.0 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-35.0 z" fill="#949494"><title>Finger PPG, right after push-ups: 2.6 BPM mean absolute error (112 readings)</title></path>
+      <text class="val" x="539.0" y="53">2.6</text>
+      <text class="lab" x="486" y="87" text-anchor="end">rPPG</text>
+      <path d="M494.0 74.0 h213.5 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-213.5 z" fill="#949494"><title>rPPG, right after push-ups: 14.5 BPM mean absolute error (76 readings)</title></path>
+      <text class="val" x="717.5" y="87">14.5</text>
+      <text class="lab" x="486" y="121" text-anchor="end">mmWave</text>
+      <path d="M494.0 108.0 h212.0 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-212.0 z" fill="#949494"><title>mmWave, right after push-ups: 14.4 BPM mean absolute error (205 readings)</title></path>
+      <text class="val" x="716.0" y="121">14.4</text>
+      <text class="lab" x="486" y="165" text-anchor="end">Weighted avg</text>
+      <path d="M494.0 152.0 h158.0 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-158.0 z" fill="#949494"><title>Weighted avg, right after push-ups: 10.8 BPM mean absolute error (100 readings)</title></path>
+      <text class="val" x="662.0" y="165">10.8</text>
+      <text class="lab" x="486" y="199" text-anchor="end" font-weight="700">Kalman</text>
+      <path d="M494.0 186.0 h134.0 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-134.0 z" fill="#0a0a0a"><title>Kalman, right after push-ups: 9.2 BPM mean absolute error (109 readings)</title></path>
+      <text class="val" x="638.0" y="199" font-weight="700">9.2</text>
+      </svg>
+    <figcaption>Mean absolute error against the Apple Watch, in BPM; lower is better. Sensors are above the dashed line, fusion methods below it. Black is the Kalman filter, which Baymax uses.</figcaption>
+  </figure>
+
+  <div class="stats">
+    <div class="stat"><b>−31%</b><span>error, Kalman vs weighted average, sitting calm (7.7 vs 11.1 BPM)</span></div>
+    <div class="stat"><b>−15%</b><span>error, Kalman vs weighted average, after push-ups (9.2 vs 10.8 BPM)</span></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Source</th><th class="n">Calm MAE</th><th class="n">readings</th><th class="n">After push-ups MAE</th><th class="n">readings</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Fingertip PPG (contact)</td><td class="n">2.3</td><td class="n">71</td><td class="n">2.6</td><td class="n">112</td></tr>
+        <tr><td>rPPG (camera)</td><td class="n">10.2</td><td class="n">116</td><td class="n">14.5</td><td class="n">76</td></tr>
+        <tr><td>mmWave (radar)</td><td class="n">15.4</td><td class="n">278</td><td class="n">14.4</td><td class="n">205</td></tr>
+        <tr class="split"><td>Fused: weighted average</td><td class="n">11.1</td><td class="n">139</td><td class="n">10.8</td><td class="n">100</td></tr>
+        <tr class="pick"><td>Fused: Kalman filter</td><td class="n">7.7</td><td class="n">158</td><td class="n">9.2</td><td class="n">109</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure>
+    <img src="images/final/hr-calm.png" width="1650" height="825" alt="Line graph of heart rate over about 175 seconds, sitting calm. The Apple Watch truth stays between 65 and 74 BPM. The rPPG line swings between about 48 and 110, the mmWave line drifts between about 70 and 117, and the fingertip PPG line sits near 70 from about 60 seconds on. The weighted average follows the rPPG spikes; the Kalman line is smoother and stays closer to the truth after about 45 seconds.">
+    <figcaption>Sitting calm. Black squares are the Apple Watch; green is the Kalman filter; red is the weighted average.</figcaption>
+  </figure>
+  <figure>
+    <img src="images/final/hr-pushups.png" width="1650" height="825" alt="Line graph of heart rate over about 130 seconds, right after push-ups. The Apple Watch truth falls from 109 to 78 BPM in the first 45 seconds, then to about 73. All three sensors read between about 60 and 97 BPM in the first 45 seconds. The fingertip PPG line appears from about 70 seconds near 72 to 83 BPM. The Kalman line stays between about 62 and 86 BPM.">
+    <figcaption>Right after push-ups. The true heart rate falls fast at the start, which none of the contactless sensors caught.</figcaption>
+  </figure>
+
+  <h3>What the recordings show</h3>
+  <ul>
+    <li><strong>Fusion helps.</strong> The Kalman filter beat the weighted average in both runs, and it beat both contactless sensors on their own: 7.7 BPM vs 10.2 (camera) and 15.4 (radar) sitting calm, 9.2 vs 14.5 and 14.4 after push-ups.</li>
+    <li><strong>The fingertip is best, when it's there.</strong> On its own it was off by only 2.3 and 2.6 BPM, but it only reports while a finger is on it, which was about a minute into each recording. Fusion gives a usable number the rest of the time.</li>
+    <li><strong>The camera is spiky.</strong> Sitting calm, rPPG swung between about 48 and 110 BPM while the truth stayed between 65 and 74. The weighted average has no memory and follows those spikes; the Kalman filter's 3σ gate rejects most of them.</li>
+    <li><strong>The radar drifts.</strong> Its reading rises and falls in slow waves of 10–20 BPM, and sitting calm it read high most of the time.</li>
+    <li><strong>Fast changes are missed.</strong> After push-ups the true heart rate fell from 109 to 78 BPM in 45 s, but all three sensors read between about 60 and 97 during that time, so every method didn't work well to measure the data.</li>
+  </ul>
+
+  <!-- ===================================================== stt -->
+  <h2 id="stt">Speech-to-text: seven models timed on the Pi, one chosen</h2>
+  <h3>Setup</h3>
+  <p>One recorded speech clip, 15 words containing 4 voice commands, was fed in real time to each model on the Pi 5. <strong>Word accuracy</strong> is the share of the 15 words transcribed correctly. <strong>Commands</strong> counts how many of the 4 commands came through recognizably. <strong>Latency</strong> is the time from when you stop talking to the final text.</p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Model</th><th>Setting</th><th class="n">Word accuracy</th><th class="n">Latency after you stop</th><th class="n">Commands</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Whisper base.en</td><td>beam 1, prompt</td><td class="n">80%</td><td class="n">2.73 s</td><td class="n">2/4</td></tr>
+        <tr><td>Whisper tiny.en</td><td>beam 1, prompt</td><td class="n">7%</td><td class="n">2.59 s</td><td class="n">1/4</td></tr>
+        <tr><td>Moonshine Base</td><td>non-streaming</td><td class="n">27%</td><td class="n">0.53 s</td><td class="n">1/4</td></tr>
+        <tr><td>Moonshine Tiny</td><td>non-streaming</td><td class="n">33%</td><td class="n">0.14 s</td><td class="n">1/4</td></tr>
+        <tr><td>Moonshine Medium</td><td>streaming</td><td class="n">47%</td><td class="n">0.85 s</td><td class="n">2/4</td></tr>
+        <tr><td>Moonshine Small</td><td>streaming</td><td class="n">53%</td><td class="n">0.67 s</td><td class="n">4/4</td></tr>
+        <tr class="pick"><td>Moonshine Tiny (chosen)</td><td>streaming</td><td class="n">33%</td><td class="n">0.04 s</td><td class="n">2/4</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <figure class="chart">
+    <svg viewBox="0 0 760 228" role="img" aria-label="Speech-to-text latency after the speaker stops, on the Pi 5: Whisper base.en 2.73 s, Whisper tiny.en 2.59 s, Moonshine Medium, streaming 0.85 s, Moonshine Small, streaming 0.67 s, Moonshine Base 0.53 s, Moonshine Tiny 0.14 s, Moonshine Tiny, streaming 0.04 s. Moonshine Tiny, streaming, was chosen.">
+      <line x1="386.0" y1="8" x2="386.0" y2="206" stroke="#e4e4e4"/>
+      <text class="s" x="386.0" y="220" text-anchor="middle">1 s</text>
+      <line x1="536.0" y1="8" x2="536.0" y2="206" stroke="#e4e4e4"/>
+      <text class="s" x="536.0" y="220" text-anchor="middle">2 s</text>
+      <line x1="686.0" y1="8" x2="686.0" y2="206" stroke="#e4e4e4"/>
+      <text class="s" x="686.0" y="220" text-anchor="middle">3 s</text>
+      <text class="s" x="236" y="220" text-anchor="middle">0</text>
+      <line x1="236" y1="8" x2="236" y2="206" stroke="#0a0a0a" stroke-width="1"/>
+      <text class="lab" x="228" y="26" text-anchor="end">Whisper base.en</text>
+      <path d="M236.0 14.0 h405.5 a4 4 0 0 1 4 4 v8.0 a4 4 0 0 1 -4 4 h-405.5 z" fill="#949494"><title>Whisper base.en: 2.73 s after you stop talking</title></path>
+      <text class="val" x="651.5" y="26">2.73 s</text>
+      <text class="lab" x="228" y="54" text-anchor="end">Whisper tiny.en</text>
+      <path d="M236.0 42.0 h384.5 a4 4 0 0 1 4 4 v8.0 a4 4 0 0 1 -4 4 h-384.5 z" fill="#949494"><title>Whisper tiny.en: 2.59 s after you stop talking</title></path>
+      <text class="val" x="630.5" y="54">2.59 s</text>
+      <text class="lab" x="228" y="82" text-anchor="end">Moonshine Medium, streaming</text>
+      <path d="M236.0 70.0 h123.5 a4 4 0 0 1 4 4 v8.0 a4 4 0 0 1 -4 4 h-123.5 z" fill="#949494"><title>Moonshine Medium, streaming: 0.85 s after you stop talking</title></path>
+      <text class="val" x="369.5" y="82">0.85 s</text>
+      <text class="lab" x="228" y="110" text-anchor="end">Moonshine Small, streaming</text>
+      <path d="M236.0 98.0 h96.5 a4 4 0 0 1 4 4 v8.0 a4 4 0 0 1 -4 4 h-96.5 z" fill="#949494"><title>Moonshine Small, streaming: 0.67 s after you stop talking</title></path>
+      <text class="val" x="342.5" y="110">0.67 s</text>
+      <text class="lab" x="228" y="138" text-anchor="end">Moonshine Base</text>
+      <path d="M236.0 126.0 h75.5 a4 4 0 0 1 4 4 v8.0 a4 4 0 0 1 -4 4 h-75.5 z" fill="#949494"><title>Moonshine Base: 0.53 s after you stop talking</title></path>
+      <text class="val" x="321.5" y="138">0.53 s</text>
+      <text class="lab" x="228" y="166" text-anchor="end">Moonshine Tiny</text>
+      <path d="M236.0 154.0 h17.0 a4 4 0 0 1 4 4 v8.0 a4 4 0 0 1 -4 4 h-17.0 z" fill="#949494"><title>Moonshine Tiny: 0.14 s after you stop talking</title></path>
+      <text class="val" x="263.0" y="166">0.14 s</text>
+      <text class="lab" x="228" y="194" text-anchor="end" font-weight="700">Moonshine Tiny, streaming (chosen)</text>
+      <path d="M236.0 182.0 h3.0 a3.0 3.0 0 0 1 3.0 3.0 v10.0 a3.0 3.0 0 0 1 -3.0 3.0 h-3.0 z" fill="#0a0a0a"><title>Moonshine Tiny, streaming: 0.04 s after you stop talking</title></path>
+      <text class="val" x="248.0" y="194" font-weight="700">0.04 s</text>
+      </svg>
+    <figcaption>Latency after you stop talking, on the Pi 5, sorted from slowest to fastest. Black is the model Baymax uses.</figcaption>
+  </figure>
+
+  <ul>
+    <li><strong>Prompting matters.</strong> In a first round with Whisper (beam 5, latency not timed), giving base.en the prompt “Baymax.” raised its word accuracy from 33% to 87%.</li>
+    <li><strong>Moonshine Small was the best all-rounder:</strong> 53% of words, and the only model to catch all 4 commands, at 0.67 s.</li>
+    <li><strong>We chose Moonshine Tiny, streaming, for speed:</strong> 0.04 s, at 33% of words and 2 of 4 commands. That trade works because the LLM, not keyword matching, now interprets each sentence (see <a href="architecture.html#fsm">Architecture</a>), and our wake-word list covers the ways Tiny mishears “Baymax”.</li>
+    <li><strong>Live, the gap held.</strong> With every node running on the Pi, Tiny averaged 0.39 s (worst 1.7 s) and Small 1.32 s (worst 1.9 s).</li>
+  </ul>
+
+  <!-- ===================================================== tests -->
+  <h2 id="tests">Tests</h2>
+  <h3>Unit tests</h3>
+  <ul>
+    <li><strong>Face engine parity.</strong> The robot's face is our Python port of bloub's TypeScript engine. <code>tests/test_parity.py</code> holds frames recorded once from bloub's engine; it replays the same scenarios, at the same timestamps, through our engine and checks every frame matches within 0.02 (bloub rounds to two decimals). Run it with <code>python3 -m pytest tests</code>.</li>
+    <li><strong>Lint.</strong> The ROS package runs the standard ament checks with <code>colcon test</code>: flake8 style, pep257 docstrings, and copyright headers.</li>
+  </ul>
+  <h3>Node by node</h3>
+  <p>Each node was brought up alone with <code>ros2 run</code> and checked with <code>ros2 topic echo</code> and <code>ros2 topic pub</code>: the face changing when we published to <code>/face/expression</code>, radar heart rates arriving on <code>/mmwave/heart_rate</code>, and the camera stream viewed live in a browser through <code>web_video_server</code> (photos on <a href="m2.html">Milestone 2</a>).</p>
+  <h3>Integration</h3>
+  <ul>
+    <li>The launch file runs all seven nodes and the face together. We ran a full ROS integration test at Milestone 2.</li>
+    <li>Speech-to-text latency was timed again with every node running (above).</li>
+    <li>Heart-rate sessions were recorded with <code>ros2 bag</code>, then replayed to score each sensor and both fusion methods offline (above).</li>
+  </ul>
+
+  <!-- ===================================================== limits -->
+  <h2 id="limits">Limitations</h2>
+  <ul>
+    <li><strong>A small test.</strong> One subject, two heart-rate recordings and one speech clip. These numbers are a sanity check, not a benchmark.</li>
+    <li><strong>Contactless is rough.</strong> The camera and the radar are each off by 10–15 BPM on average; only the fingertip sensor is precise.</li>
+    <li><strong>Reading conditions.</strong> rPPG needs a steady face in good light for about 6 s; in dim light the image turns dark and blue. The radar is only trusted 40–150 cm away and has to face your chest. The fingertip sensor takes 20–30 s to warm up.</li>
+    <li><strong>Fast changes.</strong> None of the contactless sensors tracked the heart rate falling after push-ups, and the Kalman filter's memory adds lag.</li>
+    <li><strong>Talking needs the internet.</strong> Without OpenAI, Baymax only understands its fixed voice commands.</li>
+    <li><strong>It can't hug and the mechanical enclosure isn't complete.</strong> Baymax has no moving parts or study enclosure.</li>
+  </ul>
+
+  <!-- ===================================================== more time -->
+  <h2 id="more-time">With more time</h2>
+  <ul>
+    <li><strong>Test more people:</strong> more subjects, across skin tones, with longer recordings and more speech.</li>
+    <li><strong>Tune the filter:</strong> set each sensor's σ from its measured error. The errors we measured (10–15 BPM for the camera, 14–15 for the radar) are larger than the σ values used in these runs (8 and 7).</li>
+    <li><strong>Arms that hug:</strong> tendon-driven arms on servos, with PID control for a gentle hug, toward the full-size Baymax.</li>
+  </ul>
+
+  <nav class="next" aria-label="Other pages">
+    <a href="architecture.html">← System Architecture</a>
+    <a href="demo.html">Demo &amp; Inspiration →</a>
+  </nav>
+</main>
+
+<footer>© <span id="year"></span> Baymax</footer>
+<script>document.getElementById("year").textContent = new Date().getFullYear();</script>
+<script src="nav-eyes.js"></script>
+</body>
+</html>

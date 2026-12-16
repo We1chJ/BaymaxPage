@@ -46,6 +46,10 @@
     background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
   }
   .nav ul a:hover::after, .nav ul a[aria-current="page"]::after { transform: scaleX(1); }
+  @media (max-width: 720px) {
+    .nav { flex-wrap: wrap; gap: 10px 16px; padding-top: 14px; padding-bottom: 14px; }
+    .nav ul { flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 0; }
+  }
 
   /* ---------- page ---------- */
   main { max-width: 760px; margin: 0 auto; padding: 48px clamp(16px, 4vw, 32px) 96px; }
@@ -94,6 +98,9 @@
     Baymax
   </a>
   <ul>
+    <li><a href="demo.html">Demo</a></li>
+    <li><a href="architecture.html">Architecture</a></li>
+    <li><a href="evaluation.html">Evaluation</a></li>
     <li><a href="m1.html">M1</a></li>
     <li><a href="m2.html" aria-current="page">M2</a></li>
     <li><a href="https://github.com/We1chJ/Baymax" target="_blank" rel="noopener">GitHub ↗</a></li>
