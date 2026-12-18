@@ -49,7 +49,7 @@
     background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
   }
   .nav ul a:hover::after, .nav ul a[aria-current="page"]::after { transform: scaleX(1); }
-  @media (max-width: 720px) {
+  @media (max-width: 820px) {
     .nav { flex-wrap: wrap; gap: 10px 16px; padding-top: 14px; padding-bottom: 14px; }
     .nav ul { flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 0; }
   }
@@ -117,6 +117,7 @@
     <li><a href="demo.html">Demo</a></li>
     <li><a href="architecture.html">Architecture</a></li>
     <li><a href="evaluation.html" aria-current="page">Evaluation</a></li>
+    <li><a href="team.html">Team/Reflections</a></li>
     <li><a href="m1.html">M1</a></li>
     <li><a href="m2.html">M2</a></li>
     <li><a href="https://github.com/We1chJ/Baymax" target="_blank" rel="noopener">GitHub ↗</a></li>
@@ -143,10 +144,10 @@
   <h2 id="heart-rate">Heart-rate accuracy: the Kalman filter beat the weighted average</h2>
   <h3>Setup</h3>
   <ul>
-    <li><strong>Subject and runs.</strong> One person (Jack), two recordings on December 8: sitting calm (about 3 minutes), and right after push-ups (about 2 minutes), in front of Baymax's sensors.</li>
-    <li><strong>Truth.</strong> Jack's Apple Watch heart-rate readings, with their exact times from the iPhone's Health export, linearly interpolated between readings.</li>
-    <li><strong>Recording.</strong> Every topic except the camera images was recorded with <code>ros2 bag</code>. Both fusion methods were then recomputed offline from the same recording (<code>scripts/plot_heart_rate.py</code>), so they saw identical inputs. The σ values were 3 BPM for the fingertip, 7 for the radar and 8 for the camera.</li>
-    <li><strong>Metric.</strong> Mean absolute error (MAE) against the truth, over every reading each source produced.</li>
+    <li><strong>How we structure runs and data collection.</strong> One person (Jack), two recordings on December 8: sitting calm (about 3 minutes), and right after push-ups (about 2 minutes), in front of Baymax's sensors.</li>
+    <li><strong>How we determined true data.</strong> Jack's Apple Watch heart-rate readings, with their exact times from the iPhone's Health export, linearly interpolated between readings.</li>
+    <li><strong>How we recorded data.</strong> Every topic except the camera images was recorded with <code>ros2 bag</code>. Both fusion methods were then recomputed offline from the same recording (<code>scripts/plot_heart_rate.py</code>), so they saw identical inputs. The σ values were 3 BPM for the fingertip, 7 for the radar and 8 for the camera.</li>
+    <li><strong>What our metric was.</strong> Mean absolute error (MAE) against the truth, over every reading each source produced.</li>
   </ul>
 
   <figure class="chart">
@@ -202,7 +203,7 @@
       <path d="M494.0 186.0 h134.0 a4 4 0 0 1 4 4 v10.0 a4 4 0 0 1 -4 4 h-134.0 z" fill="#0a0a0a"><title>Kalman, right after push-ups: 9.2 BPM mean absolute error (109 readings)</title></path>
       <text class="val" x="638.0" y="199" font-weight="700">9.2</text>
       </svg>
-    <figcaption>Mean absolute error against the Apple Watch, in BPM; lower is better. Sensors are above the dashed line, fusion methods below it. Black is the Kalman filter, which Baymax uses.</figcaption>
+    <figcaption>Mean absolute error against the Apple Watch, in BPM; the lower the better. Sensors are above the dashed line, fusion methods below it. Black is the Kalman filter, which Baymax uses.</figcaption>
   </figure>
 
   <div class="stats">
@@ -236,11 +237,11 @@
 
   <h3>What the recordings show</h3>
   <ul>
-    <li><strong>Fusion helps.</strong> The Kalman filter beat the weighted average in both runs, and it beat both contactless sensors on their own: 7.7 BPM vs 10.2 (camera) and 15.4 (radar) sitting calm, 9.2 vs 14.5 and 14.4 after push-ups.</li>
-    <li><strong>The fingertip is best, when it's there.</strong> On its own it was off by only 2.3 and 2.6 BPM, but it only reports while a finger is on it, which was about a minute into each recording. Fusion gives a usable number the rest of the time.</li>
-    <li><strong>The camera is spiky.</strong> Sitting calm, rPPG swung between about 48 and 110 BPM while the truth stayed between 65 and 74. The weighted average has no memory and follows those spikes; the Kalman filter's 3σ gate rejects most of them.</li>
-    <li><strong>The radar drifts.</strong> Its reading rises and falls in slow waves of 10–20 BPM, and sitting calm it read high most of the time.</li>
-    <li><strong>Fast changes are missed.</strong> After push-ups the true heart rate fell from 109 to 78 BPM in 45 s, but all three sensors read between about 60 and 97 during that time, so every method didn't work well to measure the data.</li>
+    <li><strong>Using sensor fusion helps.</strong> The Kalman filter beat the weighted average in both runs, and it beat both contactless sensors on their own: 7.7 BPM vs 10.2 (camera) and 15.4 (radar) sitting calm, 9.2 vs 14.5 and 14.4 after push-ups.</li>
+    <li><strong>The fingertip case is best, when it's there.</strong> On its own it was off by only 2.3 and 2.6 BPM, but it only reports while a finger is on it, which was about a minute into each recording. Fusion gives a usable number the rest of the time.</li>
+    <li><strong>The camera data is spiky.</strong> Sitting calm, rPPG swung between about 48 and 110 BPM while the truth stayed between 65 and 74. The weighted average has no memory and follows those spikes; the Kalman filter's 3σ gate rejects most of them.</li>
+    <li><strong>The radar has drifts.</strong> Its reading rises and falls in slow waves of 10–20 BPM, and sitting calm it read high most of the time.</li>
+    <li><strong>Fast changes are missed in our sensors.</strong> After push-ups the true heart rate fell from 109 to 78 BPM in 45 s, but all three sensors read between about 60 and 97 during that time, so every method didn't work well to measure the data.</li>
   </ul>
 
   <!-- ===================================================== stt -->
@@ -300,10 +301,9 @@
   </figure>
 
   <ul>
-    <li><strong>Prompting matters.</strong> In a first round with Whisper (beam 5, latency not timed), giving base.en the prompt “Baymax.” raised its word accuracy from 33% to 87%.</li>
+    <li><strong>The prompt matters.</strong> In a first round with Whisper (beam 5, latency not timed), giving base.en the prompt “Baymax.” raised its word accuracy from 33% to 87%.</li>
     <li><strong>Moonshine Small was the best all-rounder:</strong> 53% of words, and the only model to catch all 4 commands, at 0.67 s.</li>
     <li><strong>We chose Moonshine Tiny, streaming, for speed:</strong> 0.04 s, at 33% of words and 2 of 4 commands. That trade works because the LLM, not keyword matching, now interprets each sentence (see <a href="architecture.html#fsm">Architecture</a>), and our wake-word list covers the ways Tiny mishears “Baymax”.</li>
-    <li><strong>Live, the gap held.</strong> With every node running on the Pi, Tiny averaged 0.39 s (worst 1.7 s) and Small 1.32 s (worst 1.9 s).</li>
   </ul>
 
   <!-- ===================================================== tests -->
@@ -313,22 +313,21 @@
     <li><strong>Face engine parity.</strong> The robot's face is our Python port of bloub's TypeScript engine. <code>tests/test_parity.py</code> holds frames recorded once from bloub's engine; it replays the same scenarios, at the same timestamps, through our engine and checks every frame matches within 0.02 (bloub rounds to two decimals). Run it with <code>python3 -m pytest tests</code>.</li>
     <li><strong>Lint.</strong> The ROS package runs the standard ament checks with <code>colcon test</code>: flake8 style, pep257 docstrings, and copyright headers.</li>
   </ul>
-  <h3>Node by node</h3>
-  <p>Each node was brought up alone with <code>ros2 run</code> and checked with <code>ros2 topic echo</code> and <code>ros2 topic pub</code>: the face changing when we published to <code>/face/expression</code>, radar heart rates arriving on <code>/mmwave/heart_rate</code>, and the camera stream viewed live in a browser through <code>web_video_server</code> (photos on <a href="m2.html">Milestone 2</a>).</p>
   <h3>Integration</h3>
   <ul>
     <li>The launch file runs all seven nodes and the face together. We ran a full ROS integration test at Milestone 2.</li>
     <li>Speech-to-text latency was timed again with every node running (above).</li>
     <li>Heart-rate sessions were recorded with <code>ros2 bag</code>, then replayed to score each sensor and both fusion methods offline (above).</li>
+    <li> We intended to do a mechanical integration process with an enclosure for the MVP and a full-body for the stretch goal. However, we priortised making more computational progress instead.</li>
   </ul>
 
   <!-- ===================================================== limits -->
   <h2 id="limits">Limitations</h2>
   <ul>
-    <li><strong>A small test.</strong> One subject, two heart-rate recordings and one speech clip. These numbers are a sanity check, not a benchmark.</li>
-    <li><strong>Contactless is rough.</strong> The camera and the radar are each off by 10–15 BPM on average; only the fingertip sensor is precise.</li>
-    <li><strong>Reading conditions.</strong> rPPG needs a steady face in good light for about 6 s; in dim light the image turns dark and blue. The radar is only trusted 40–150 cm away and has to face your chest. The fingertip sensor takes 20–30 s to warm up.</li>
-    <li><strong>Fast changes.</strong> None of the contactless sensors tracked the heart rate falling after push-ups, and the Kalman filter's memory adds lag.</li>
+    <li><strong>A small test subject pool.</strong> One subject, two heart-rate recordings and one speech clip. These numbers are a sanity check, not a benchmark.</li>
+    <li><strong>Contactless accuracy is rough.</strong> The camera and the radar are each off by 10–15 BPM on average; only the fingertip sensor is precise.</li>
+    <li><strong>Reading conditions vary results.</strong> rPPG needs a steady face in good light for about 6 s; in dim light the image turns dark and blue. The radar is only trusted 40–150 cm away and has to face your chest. The fingertip sensor takes 20–30 s to warm up.</li>
+    <li><strong>Fast changes over time are unrecorded.</strong> None of the contactless sensors tracked the heart rate falling after push-ups, and the Kalman filter's memory adds lag.</li>
     <li><strong>Talking needs the internet.</strong> Without OpenAI, Baymax only understands its fixed voice commands.</li>
     <li><strong>It can't hug and the mechanical enclosure isn't complete.</strong> Baymax has no moving parts or study enclosure.</li>
   </ul>
@@ -336,18 +335,18 @@
   <!-- ===================================================== more time -->
   <h2 id="more-time">With more time</h2>
   <ul>
-    <li><strong>Test more people:</strong> more subjects, across skin tones, with longer recordings and more speech.</li>
-    <li><strong>Tune the filter:</strong> set each sensor's σ from its measured error. The errors we measured (10–15 BPM for the camera, 14–15 for the radar) are larger than the σ values used in these runs (8 and 7).</li>
-    <li><strong>Arms that hug:</strong> tendon-driven arms on servos, with PID control for a gentle hug, toward the full-size Baymax.</li>
+    <li><strong>Test more people.</strong> More subjects, across skin tones, with longer recordings and more speech.</li>
+    <li><strong>Tune the filter.</strong> Set each sensor's σ from its measured error. The errors we measured (10–15 BPM for the camera, 14–15 for the radar) are larger than the σ values used in these runs (8 and 7).</li>
+    <li><strong>Arms that hug.</strong> Tendon-driven arms on servos, with PID control for a gentle hug, toward the full-size Baymax.</li>
   </ul>
 
   <nav class="next" aria-label="Other pages">
     <a href="architecture.html">← System Architecture</a>
-    <a href="demo.html">Demo &amp; Inspiration →</a>
+    <a href="team.html">Team/Reflections →</a>
   </nav>
 </main>
 
-<footer>© <span id="year"></span> Baymax</footer>
+<footer> <span id="year"></span> Baymax</footer>
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 <script src="nav-eyes.js"></script>
 </body>

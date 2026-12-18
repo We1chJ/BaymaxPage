@@ -49,7 +49,7 @@
     background: var(--ink); transform: scaleX(0); transform-origin: left; transition: transform .25s ease;
   }
   .nav ul a:hover::after, .nav ul a[aria-current="page"]::after { transform: scaleX(1); }
-  @media (max-width: 720px) {
+  @media (max-width: 820px) {
     .nav { flex-wrap: wrap; gap: 10px 16px; padding-top: 14px; padding-bottom: 14px; }
     .nav ul { flex-wrap: wrap; gap: 6px 16px; padding: 0; margin: 0; }
   }
@@ -150,6 +150,7 @@
     <li><a href="demo.html">Demo</a></li>
     <li><a href="architecture.html" aria-current="page">Architecture</a></li>
     <li><a href="evaluation.html">Evaluation</a></li>
+    <li><a href="team.html">Team/Reflections</a></li>
     <li><a href="m1.html">M1</a></li>
     <li><a href="m2.html">M2</a></li>
     <li><a href="https://github.com/We1chJ/Baymax" target="_blank" rel="noopener">GitHub ↗</a></li>
@@ -599,7 +600,7 @@ if next_state in LLM_STATES:            <span class="c"># never trust blindly</s
   <ul>
     <li><strong>Measure earlier.</strong> We recorded our ground-truth heart-rate runs against an Apple Watch only in the final week, with one person. Starting at Milestone 1 would have let us set each sensor's σ from its measured error instead of by estimate, and test more people.</li>
     <li><strong>Build the voice loop around the LLM from the start.</strong> We first built keyword commands and spent time fighting misheard wake words before handing state choice to the LLM.</li>
-    <li><strong>Keep conversations on the robot.</strong> Our proposal planned a local language model so nothing personal leaves the desk. A health robot hears personal things; a local model, or a clear opt-in before anything goes to the cloud, would honor that plan.</li>
+    <li><strong>Run a local model using an AI PI5 Hat or some other extension.</strong> Our proposal planned a local language model so nothing personal leaves the desk. A health robot hears personal things; a local model, or a clear opt-in before anything goes to the cloud, would honor that plan.</li>
   </ul>
 
   <nav class="next" aria-label="Other pages">
@@ -608,7 +609,7 @@ if next_state in LLM_STATES:            <span class="c"># never trust blindly</s
   </nav>
 </main>
 
-<footer>© <span id="year"></span> Baymax</footer>
+<footer> <span id="year"></span> Baymax</footer>
 <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 <script src="nav-eyes.js"></script>
 </body>
